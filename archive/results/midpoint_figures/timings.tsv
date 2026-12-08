@@ -1,0 +1,5 @@
+collection	genomes	characters	build_seconds	sweep_seconds	host
+data/synthetic/uneven_d0.001	16	74266126	36.512	4.789	compGen
+data/synthetic/uneven_d0.01	16	74268145	36.466	5.384	compGen
+data/synthetic/control	16	74266448	39.598	6.142	compGen
+data/real/ecoli	50	248346076	156.731	43.783	compGen

@@ -1,0 +1,29 @@
+collection	genomes	bases_indexed	runs	bwt_identical	counts_identical	tool	step	threads	seconds	peak_rss_bytes	index_bytes	host
+data/alf_small/d0.01	16	3198558	265325	True	True	ours	build	1	0.16	271777792	30786190	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ropebwt3	build	1	0.06	21282816	462128	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ropebwt3	build	4	0.04	21299200	462128	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours	search 5000 reads, 0% errors	1	0.048	276938752	30786190	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ropebwt3	search 5000 reads, 0% errors	1	0.098	3719168	462128	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours	search 5000 reads, 1% errors	1	0.042	276938752	30786190	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ropebwt3	search 5000 reads, 1% errors	1	0.117	3997696	462128	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours	build	1	2.84	1490124800	357421948	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ropebwt3	build	1	0.84	232636416	12866096	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ropebwt3	build	4	0.69	232669184	12866096	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours	search 5000 reads, 0% errors	1	0.083	1490124800	357421948	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ropebwt3	search 5000 reads, 0% errors	1	0.135	16121856	12866096	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours	search 5000 reads, 1% errors	1	0.082	1490124800	357421948	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ropebwt3	search 5000 reads, 1% errors	1	0.192	16367616	12866096	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours	build	1	5.83	2168061952	714838592	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ropebwt3	build	1	1.59	450363392	17284400	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ropebwt3	build	4	1.42	450379776	17284400	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours	search 5000 reads, 0% errors	1	0.091	2168061952	714838592	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ropebwt3	search 5000 reads, 0% errors	1	0.127	20529152	17284400	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours	search 5000 reads, 1% errors	1	0.088	2168061952	714838592	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ropebwt3	search 5000 reads, 1% errors	1	0.186	20791296	17284400	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours	build	1	13.39	3861151744	1429671768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ropebwt3	build	1	3.18	817364992	22311576	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ropebwt3	build	4	2.96	817381376	22311576	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours	search 5000 reads, 0% errors	1	0.095	3861151744	1429671768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ropebwt3	search 5000 reads, 0% errors	1	0.122	25559040	22311576	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours	search 5000 reads, 1% errors	1	0.090	3861151744	1429671768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ropebwt3	search 5000 reads, 1% errors	1	0.169	25821184	22311576	Bradys-MacBook-Pro-2.local

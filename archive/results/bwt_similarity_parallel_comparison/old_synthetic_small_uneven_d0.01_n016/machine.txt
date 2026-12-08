@@ -1,0 +1,6 @@
+host	Bradys-MacBook-Pro-2.local
+processor	i386
+cores	10
+collection	data/synthetic_small/uneven_d0.01
+genomes	16
+characters	1600253

@@ -1,0 +1,14 @@
+method	workers	seconds	build_seconds	sweep_seconds
+single	1	158.957	153.795	5.162
+single_parallel	1	159.184	153.795	5.389
+single_parallel	2	157.678	153.795	3.882
+single_parallel	4	157.346	153.795	3.551
+single_parallel	8	155.988	153.795	2.192
+single_parallel	16	155.393	153.795	1.597
+single_parallel	32	155.059	153.795	1.264
+naive_parallel	32	292.029	-	-
+naive_parallel	16	284.626	-	-
+naive_parallel	8	279.117	-	-
+naive_parallel	4	456.585	-	-
+naive_parallel	2	828.477	-	-
+naive	1	1326.518	-	-

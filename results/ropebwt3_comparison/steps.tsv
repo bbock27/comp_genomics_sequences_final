@@ -1,0 +1,121 @@
+collection	genomes	bases_indexed	runs	bwt_identical	counts_identical	tool	step	threads	seconds	peak_rss_bytes	index_bytes	host
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:baseline	build	1	0.17	266108928	30786190	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:baseline	search 5000 reads, 0% errors	1	0.043	272646144	30786190	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:baseline	search 5000 reads, 1% errors	1	0.041	272646144	30786190	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:narrow_doc	build	1	0.15	275742720	8396284	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:narrow_doc	search 5000 reads, 0% errors	1	0.041	279265280	8396284	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:narrow_doc	search 5000 reads, 1% errors	1	0.040	279265280	8396284	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:sais32	build	1	0.11	201211904	8396284	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:sais32	search 5000 reads, 0% errors	1	0.042	206192640	8396284	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:sais32	search 5000 reads, 1% errors	1	0.041	206192640	8396284	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:narrow_occ	build	1	0.11	209354752	7396724	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:narrow_occ	search 5000 reads, 0% errors	1	0.041	211697664	7396724	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:narrow_occ	search 5000 reads, 1% errors	1	0.039	211697664	7396724	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:stored	build	1	0.11	209305600	7396724	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:stored	search 5000 reads, 0% errors	1	0.042	211288064	7396724	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:stored	search 5000 reads, 1% errors	1	0.042	211288064	7396724	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:stored	save	1	0.00	211288064	7397966	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:stored	load	1	0.00	117686272	7397966	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:stored	search 5000 reads, 0% errors, loaded index	1	0.041	117686272	7397966	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:stored	search 5000 reads, 1% errors, loaded index	1	0.044	117686272	7397966	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:run_length	build	1	0.12	203931648	3783932	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:run_length	search 5000 reads, 0% errors	1	0.034	207454208	3783932	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:run_length	search 5000 reads, 1% errors	1	0.033	207454208	3783932	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:run_length	save	1	0.00	207454208	3785426	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:run_length	load	1	0.00	117325824	3785426	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:run_length	search 5000 reads, 0% errors, loaded index	1	0.033	117325824	3785426	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325	True	True	ours:run_length	search 5000 reads, 1% errors, loaded index	1	0.033	117325824	3785426	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325			ropebwt3	build	1	0.05	21282816	462128	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325			ropebwt3	build	4	0.04	21299200	462128	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325			ropebwt3	search 5000 reads, 0% errors, loaded index	1	0.110	3735552	462128	Bradys-MacBook-Pro-2.local
+data/alf_small/d0.01	16	3198558	265325			ropebwt3	search 5000 reads, 1% errors, loaded index	1	0.118	3981312	462128	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:baseline	build	1	3.02	1354366976	357421948	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:baseline	search 5000 reads, 0% errors	1	0.084	1354366976	357421948	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:baseline	search 5000 reads, 1% errors	1	0.080	1354366976	357421948	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:narrow_doc	build	1	2.82	1440727040	97478768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:narrow_doc	search 5000 reads, 0% errors	1	0.083	1440727040	97478768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:narrow_doc	search 5000 reads, 1% errors	1	0.080	1440727040	97478768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:sais32	build	1	2.49	851623936	97478768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:sais32	search 5000 reads, 0% errors	1	0.080	851623936	97478768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:sais32	search 5000 reads, 1% errors	1	0.081	851623936	97478768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:narrow_occ	build	1	2.48	866205696	85874148	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:narrow_occ	search 5000 reads, 0% errors	1	0.077	866205696	85874148	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:narrow_occ	search 5000 reads, 1% errors	1	0.080	866205696	85874148	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:stored	build	1	2.53	866304000	85874148	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:stored	search 5000 reads, 0% errors	1	0.077	866304000	85874148	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:stored	search 5000 reads, 1% errors	1	0.077	866304000	85874148	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:stored	save	1	0.03	866304000	85875390	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:stored	load	1	0.02	198164480	85875390	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:stored	search 5000 reads, 0% errors, loaded index	1	0.095	198164480	85875390	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:stored	search 5000 reads, 1% errors, loaded index	1	0.072	198164480	85875390	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:run_length	build	1	2.70	861437952	50793223	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:run_length	search 5000 reads, 0% errors	1	0.079	861437952	50793223	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:run_length	search 5000 reads, 1% errors	1	0.069	861437952	50793223	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:run_length	save	1	0.01	861437952	50794717	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:run_length	load	1	0.01	164593664	50794717	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:run_length	search 5000 reads, 0% errors, loaded index	1	0.065	164593664	50794717	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328	True	True	ours:run_length	search 5000 reads, 1% errors, loaded index	1	0.079	164593664	50794717	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328			ropebwt3	build	1	0.92	232636416	12866096	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328			ropebwt3	build	4	0.74	232652800	12866096	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328			ropebwt3	search 5000 reads, 0% errors, loaded index	1	0.138	16121856	12866096	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	4	37134740	10067328			ropebwt3	search 5000 reads, 1% errors, loaded index	1	0.194	16367616	12866096	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:baseline	build	1	6.85	2292776960	714838592	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:baseline	search 5000 reads, 0% errors	1	0.089	2292776960	714838592	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:baseline	search 5000 reads, 1% errors	1	0.086	2292776960	714838592	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:narrow_doc	build	1	5.89	2418458624	194956040	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:narrow_doc	search 5000 reads, 0% errors	1	0.089	2418458624	194956040	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:narrow_doc	search 5000 reads, 1% errors	1	0.089	2418458624	194956040	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:sais32	build	1	5.53	1590771712	194956040	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:sais32	search 5000 reads, 0% errors	1	0.091	1590771712	194956040	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:sais32	search 5000 reads, 1% errors	1	0.091	1590771712	194956040	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:narrow_occ	build	1	5.49	1590427648	171746980	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:narrow_occ	search 5000 reads, 0% errors	1	0.097	1590427648	171746980	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:narrow_occ	search 5000 reads, 1% errors	1	0.090	1590427648	171746980	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:stored	build	1	5.63	1517518848	171746980	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:stored	search 5000 reads, 0% errors	1	0.104	1517518848	171746980	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:stored	search 5000 reads, 1% errors	1	0.103	1517518848	171746980	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:stored	save	1	0.06	1517518848	171748222	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:stored	load	1	0.03	286146560	171748222	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:stored	search 5000 reads, 0% errors, loaded index	1	0.103	286146560	171748222	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:stored	search 5000 reads, 1% errors, loaded index	1	0.096	286146560	171748222	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:run_length	build	1	5.62	1447149568	93596635	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:run_length	search 5000 reads, 0% errors	1	0.063	1447149568	93596635	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:run_length	search 5000 reads, 1% errors	1	0.061	1447149568	93596635	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:run_length	save	1	0.02	1447149568	93598129	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:run_length	load	1	0.02	207028224	93598129	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:run_length	search 5000 reads, 0% errors, loaded index	1	0.059	207028224	93598129	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904	True	True	ours:run_length	search 5000 reads, 1% errors, loaded index	1	0.054	207028224	93598129	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904			ropebwt3	build	1	1.73	450363392	17284400	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904			ropebwt3	build	4	1.52	450379776	17284400	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904			ropebwt3	search 5000 reads, 0% errors, loaded index	1	0.157	20529152	17284400	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	8	74268936	12080904			ropebwt3	search 5000 reads, 1% errors, loaded index	1	0.221	20791296	17284400	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:baseline	build	1	15.15	3258728448	1429671768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:baseline	search 5000 reads, 0% errors	1	0.107	3258728448	1429671768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:baseline	search 5000 reads, 1% errors	1	0.091	3258728448	1429671768	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:narrow_doc	build	1	14.44	3636461568	389910528	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:narrow_doc	search 5000 reads, 0% errors	1	0.095	3636461568	389910528	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:narrow_doc	search 5000 reads, 1% errors	1	0.092	3636461568	389910528	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:sais32	build	1	11.01	3020718080	389910528	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:sais32	search 5000 reads, 0% errors	1	0.096	3020718080	389910528	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:sais32	search 5000 reads, 1% errors	1	0.093	3020718080	389910528	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:narrow_occ	build	1	10.98	2787196928	343492608	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:narrow_occ	search 5000 reads, 0% errors	1	0.093	2787196928	343492608	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:narrow_occ	search 5000 reads, 1% errors	1	0.090	2787196928	343492608	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:stored	build	1	11.07	2578677760	343492608	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:stored	search 5000 reads, 0% errors	1	0.098	2578677760	343492608	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:stored	search 5000 reads, 1% errors	1	0.092	2578677760	343492608	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:stored	save	1	0.11	2578677760	343493850	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:stored	load	1	0.05	458227712	343493850	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:stored	search 5000 reads, 0% errors, loaded index	1	0.092	458227712	343493850	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:stored	search 5000 reads, 1% errors, loaded index	1	0.091	458227712	343493850	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:run_length	build	1	11.15	2966077440	176732019	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:run_length	search 5000 reads, 0% errors	1	0.066	2966077440	176732019	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:run_length	search 5000 reads, 1% errors	1	0.060	2966077440	176732019	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:run_length	save	1	0.05	2966077440	176733513	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:run_length	load	1	0.02	290816000	176733513	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:run_length	search 5000 reads, 0% errors, loaded index	1	0.070	290816000	176733513	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496	True	True	ours:run_length	search 5000 reads, 1% errors, loaded index	1	0.063	290816000	176733513	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496			ropebwt3	build	1	3.37	817364992	22311576	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496			ropebwt3	build	4	3.04	817397760	22311576	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496			ropebwt3	search 5000 reads, 0% errors, loaded index	1	0.144	25559040	22311576	Bradys-MacBook-Pro-2.local
+data/alf/d0.01	16	148537320	13320496			ropebwt3	search 5000 reads, 1% errors, loaded index	1	0.180	25821184	22311576	Bradys-MacBook-Pro-2.local
