@@ -220,8 +220,14 @@ __marimo__/
 .streamlit/secrets.toml
 
 
-# Generated data (python -m simulator suite, python -m realdata all)
+# Generated data (python -m alfsim, python -m realdata all, python -m archive.old_simulator suite)
 /data/
 
 # NCBI datasets command-line binaries
 /ncbi_tools/
+
+
+/wiki/
+
+# ALF stand-alone release (python -m alfsim install)
+/alf_tools/

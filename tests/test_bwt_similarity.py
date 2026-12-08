@@ -1,21 +1,18 @@
-"""Tests for the BWT and run-count similarity. Run: python -m unittest discover tests"""
+"""Tests for the BWT and run-count similarity. Run: python -m pytest"""
 
 import random
-import sys
 import unittest
 from operator import itemgetter
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+import numpy as np
 
-import numpy as np  # noqa: E402
-
-from pangenome.bwt.build import build_bwt, bwt_string, count_runs  # noqa: E402
-from pangenome.bwt.similarity import pairwise_runs, similarity, spearman  # noqa: E402
-from pangenome.bwt.similarity_naive import similarity_naive  # noqa: E402
-from simulator.genomes import pairwise_truth, simulate_tree_collection  # noqa: E402
-from simulator.seq import random_sequence  # noqa: E402
+from pangenome.bwt.construction import build_bwt, build_bwt_sais
+from pangenome.bwt.similarity import (pairwise_runs, pairwise_runs_parallel, similarity,
+                                      similarity_naive, similarity_naive_parallel, similarity_parallel)
+from pangenome.scoring import spearman
+from pangenome.bwt.text import bwt_string, count_runs
+from archive.old_simulator.genomes import pairwise_truth, simulate_tree_collection
+from sequences.seq import random_sequence
 
 
 def brute_bwt(genomes):
@@ -64,6 +61,20 @@ class BwtTests(unittest.TestCase):
             self.assertEqual(bwt_string(bwt), want_bwt, genomes)
             self.assertEqual(doc.tolist(), want_doc, genomes)
             self.assertEqual(count_runs(bwt), runs(want_bwt))
+            sais_bwt, sais_doc = build_bwt_sais(genomes)
+            self.assertEqual(bwt_string(sais_bwt), want_bwt, genomes)
+            self.assertEqual(sais_doc.tolist(), want_doc, genomes)
+
+    def test_sais_matches_prefix_doubling(self):
+        # long enough, and repetitive enough, that SA-IS has to recurse
+        rng = random.Random(4)
+        ref = random_sequence(rng, 6_000)
+        genomes, _ = simulate_tree_collection(ref, 5, 0.02, seed=6, height=3, variation=0.8)
+        genomes += [ref, "ACGT" * 700, "A" * 900, random_sequence(rng, 3_000)]
+        want_bwt, want_doc = build_bwt(genomes)
+        got_bwt, got_doc = build_bwt_sais(genomes)
+        self.assertTrue(np.array_equal(got_bwt, want_bwt))
+        self.assertTrue(np.array_equal(got_doc, want_doc))
 
     def test_rejects_non_acgt(self):
         with self.assertRaises(ValueError):
@@ -91,7 +102,8 @@ class SimilarityTests(unittest.TestCase):
         self.assertLess(res["distance"][0, 1], 0.001)   # identical
         self.assertGreater(res["distance"][0, 2], 0.95)  # unrelated
         self.assertLess(res["r_over_n"][0, 1], 0.6 * res["r_over_n"][0, 2])
-        self.assertEqual(res["n"][0, 2], 40_002)
+        self.assertEqual(res["n"][0, 2], 80_004)  # both strands of both genomes, with terminators
+        self.assertEqual(similarity([a, a, b], both_strands=False)["n"][0, 2], 40_002)
 
     def test_tracks_true_distance_on_a_tree(self):
         ref = random_sequence(random.Random(4), 60_000)
@@ -119,6 +131,40 @@ class SimilarityTests(unittest.TestCase):
         for key in ("r_over_n", "distance"):
             self.assertTrue(np.allclose(fast[key], naive[key]), key)
         self.assertNotIn("collection_runs", naive)
+
+    def test_sais_version_agrees(self):
+        ref = random_sequence(random.Random(9), 8_000)
+        genomes, _ = simulate_tree_collection(ref, 6, 0.03, seed=3, height=3, variation=0.8)
+        genomes += [random_sequence(random.Random(10), 5_000), genomes[0]]
+        fast, sais = similarity(genomes), similarity(genomes, builder="sais")
+        for key in ("runs", "n"):
+            self.assertTrue(np.array_equal(fast[key], sais[key]), key)
+        for key in ("r_over_n", "distance"):
+            self.assertTrue(np.allclose(fast[key], sais[key]), key)
+        self.assertEqual(fast["collection_runs"], sais["collection_runs"])
+
+    def test_parallel_sweep_agrees(self):
+        ref = random_sequence(random.Random(11), 6_000)
+        genomes, _ = simulate_tree_collection(ref, 7, 0.03, seed=5, height=3, variation=0.8)
+        genomes += [random_sequence(random.Random(12), 3_000), genomes[2], "A" * 50]
+        serial = similarity(genomes)
+        for workers in (1, 2, 3, 8):
+            got = similarity_parallel(genomes, workers)
+            self.assertTrue(np.array_equal(got["runs"], serial["runs"]), workers)
+            self.assertEqual(got["collection_runs"], serial["collection_runs"])
+        # more chunks than rows, and a genome that first appears late in the BWT
+        tiny = ["ACGT", "TTTT", "A"]
+        bwt, doc = build_bwt(tiny)
+        self.assertTrue(np.array_equal(pairwise_runs_parallel(bwt, doc, 3, 64), pairwise_runs(bwt, doc, 3)))
+
+    def test_parallel_naive_agrees(self):
+        ref = random_sequence(random.Random(13), 4_000)
+        genomes, _ = simulate_tree_collection(ref, 5, 0.03, seed=6, height=3, variation=0.8)
+        serial = similarity_naive(genomes)
+        for workers in (1, 3):
+            got = similarity_naive_parallel(genomes, workers)
+            self.assertTrue(np.array_equal(got["runs"], serial["runs"]), workers)
+            self.assertTrue(np.allclose(got["distance"], serial["distance"]))
 
     def test_spearman(self):
         self.assertAlmostEqual(spearman(np.array([1.0, 2, 3, 4]), np.array([10.0, 20, 30, 40])), 1.0)

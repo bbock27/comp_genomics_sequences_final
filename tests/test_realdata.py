@@ -1,19 +1,16 @@
-"""Tests for real-data preprocessing. Run: python -m unittest discover tests"""
+"""Tests for real-data preprocessing. Run: python -m pytest"""
 
 import random
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
-
-from realdata.cli import main  # noqa: E402
-from realdata.preprocess import load_anchor, normalize, process_assembly  # noqa: E402
-from simulator.cli import main as simulator_main  # noqa: E402
-from simulator.genomes import load_collection, mutate  # noqa: E402
-from simulator.seq import random_sequence, revcomp, write_fasta  # noqa: E402
+from realdata.cli import main
+from realdata.preprocess import load_anchor, normalize, process_assembly
+from archive.old_simulator.cli import main as simulator_main
+from archive.old_simulator.genomes import mutate
+from sequences.collection import load_collection
+from sequences.seq import random_sequence, revcomp, write_fasta
 
 
 class NormalizeTests(unittest.TestCase):

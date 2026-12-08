@@ -11,3 +11,7 @@ dependencies:
   - numpy
   - numba
   - matplotlib-base
+  - scipy       # Spearman correlation
+  - pandas      # result tables of the experiments
+  - biopython   # FASTA, reverse complement, alignments, Newick trees
+  - pytest

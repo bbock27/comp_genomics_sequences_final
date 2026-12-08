@@ -19,11 +19,11 @@ This writes `data/real/ecoli/`:
 | `n001/` ... `n050/` | reads and queries drawn from the first 1, 2, 4, 8, 16, 32, and all 50 genomes |
 | `raw/` | the assemblies as downloaded |
 
-## Same format as the synthetic data
-`data/real/ecoli/` is laid out like a synthetic collection such as `data/synthetic/uneven_d0.01/`, so code written against one reads the other:
+## Format
+`data/real/ecoli/` is a collection directory that every tool taking `--collection` reads:
 
 - `genomes.fasta` has records `g000`, `g001`, ... and the first `n` records are the `n`-genome collection. Genomes are in random order, so that is a random subset.
-- Each `nXXX/` holds `reads_err0`, `reads_err0.01`, and `queries` as `.fasta` and `.tsv`, with the same columns and the same defaults (10,000 reads of 150 bp, 250 queries of 100 bp per class). See `simulator/README.md` for the columns.
+- Each `nXXX/` holds `reads_err0`, `reads_err0.01`, and `queries` as `.fasta` and `.tsv`, with the same columns and the same defaults (10,000 reads of 150 bp, 250 queries of 100 bp per class). See `archive/old_simulator/README.md` for the columns.
 - `present_in` and `source_in` are computed the same way, by exact search of every genome.
 
 What real data cannot have:
@@ -34,7 +34,7 @@ What real data cannot have:
 | `ref_offset` column in reads | always `-1`: there is no shared reference coordinate |
 | `recombinant` query class | absent: building one needs the variant log |
 
-`python -m realdata samples` regenerates just the reads and queries; it takes the same options as the simulator's suite (`--copies`, `--num-reads`, `--read-length`, `--read-error-rates`, `--num-queries`, `--query-length`, `--seed`).
+`python -m realdata samples` regenerates just the reads and queries; it takes the same options as the old simulator's suite (`--copies`, `--num-reads`, `--read-length`, `--read-error-rates`, `--num-queries`, `--query-length`, `--seed`).
 
 ## Which genomes
 `realdata/ecoli_accessions.tsv` lists the 50 assemblies. It is tracked in git and is what `download` uses, so everyone gets the same genomes. They were drawn at random (seed 447) from the 5,511 complete RefSeq E. coli assemblies available on 2026-11-11, excluding ones NCBI flags as atypical.

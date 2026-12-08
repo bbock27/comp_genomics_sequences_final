@@ -1,7 +1,9 @@
 """Pairwise genome similarity from a colored de Bruijn graph.
 
-The graph (see build_debruijn_color) stores, for every k-mer of the
-collection, the set of genomes that contain it. Two genomes are similar when
+The graph stores, for every k-mer of the collection, the set of genomes that
+contain it. Every genome counts with its reverse complement (a k-mer and its
+reverse complement are one node, see .canonical); --forward-only gives the
+plain forward-strand graph of .graph. Two genomes are similar when
 they share most of their k-mers. For genomes A and B, with K(A) the set of
 distinct k-mers of A:
 
@@ -14,8 +16,12 @@ Method. One pass over the nodes groups them by color set, so each distinct
 set of genomes is handled once however many k-mers carry it. A set with c
 k-mers adds c to the count of every pair of genomes inside it.
 
+The table of k-mers is any step of this package (--step, default dict); the
+steps differ in time and memory, not in the result.
+
 Usage:
-    python -m pangenome.colored_debruijn.similarity --collection data/synthetic_small/uneven_d0.01
+    python -m pangenome.colored_debruijn.similarity --collection data/alf_small/d0.01
+    python -m pangenome.colored_debruijn.similarity --collection data/alf/d0.01 --step packed
 """
 
 from __future__ import annotations
@@ -27,13 +33,12 @@ from pathlib import Path
 
 import numpy as np
 
-from pangenome.bwt.similarity import evaluate, output_dir, read_genomes
-from simulator.genomes import genome_name
+from sequences.collection import genome_name, output_dir, read_genomes
 
-from .build_debruijn_color import build_graph
+from ..scoring import report_agreement, write_matrix
+from . import DEFAULT_K, STEPS, table_class
 
 RESULTS = "results/debruijn_similarity"
-DEFAULT_K = 31
 
 
 def color_patterns(colors: dict) -> dict:
@@ -68,18 +73,20 @@ def measures(shared: np.ndarray) -> dict:
     return {"shared": shared, "union": union, "similarity": shared / np.maximum(union, 1)}
 
 
-def similarity_debruijn(genomes: list[str], k: int = DEFAULT_K) -> dict:
+def similarity_debruijn(genomes: list[str], k: int = DEFAULT_K, both_strands: bool = True,
+                        step: str = "dict") -> dict:
     """Shared k-mers, union, and similarity for every pair, with
     the size of the graph and how long each step took."""
     start = time.perf_counter()
-    colors, edges = build_graph(genomes, k)
+    table = table_class(step).build(genomes, k, both_strands)
     built = time.perf_counter()
-    patterns = color_patterns(colors)
+    patterns = table.patterns()
     res = measures(shared_kmers(patterns, len(genomes)))
     compared = time.perf_counter()
     res["k"] = k
-    res["nodes"] = len(colors)
-    res["edges"] = sum(len(targets) for targets in edges.values())
+    res["both_strands"] = both_strands
+    res["nodes"] = len(table)
+    res["edges"] = table.num_edges  # None unless the forward-strand graph was built
     res["patterns"] = patterns
     res["build_seconds"] = built - start
     res["compare_seconds"] = compared - built
@@ -96,43 +103,42 @@ def write_results(out: Path, res: dict) -> None:
             for b in range(a + 1, d):
                 fh.write(f"{names[a]}\t{names[b]}\t{res['shared'][a, a]}\t{res['shared'][b, b]}\t{res['shared'][a, b]}\t"
                          f"{res['union'][a, b]}\t{res['similarity'][a, b]:.6g}\n")
-    with open(out / "similarity_matrix.tsv", "w") as fh:
-        fh.write("\t".join([""] + names) + "\n")
-        for a in range(d):
-            fh.write("\t".join([names[a]] + [f"{res['similarity'][a, b]:.6g}" for b in range(d)]) + "\n")
+    write_matrix(out / "similarity_matrix.tsv", res["similarity"])
 
 
 def print_summary(res: dict, genomes: list[str], collection: str, out: Path) -> None:
     d = len(genomes)
     iu = np.triu_indices(d, 1)
-    print(f"{d} genomes, {sum(len(g) for g in genomes)} bases, k = {res['k']}: "
-          f"{res['nodes']} nodes, {res['edges']} edges, {len(res['patterns'])} distinct color sets", file=sys.stderr)
+    strands = "both strands" if res["both_strands"] else "forward strand only"
+    edges = "" if res["edges"] is None else f"{res['edges']} edges, "
+    print(f"{d} genomes, {sum(len(g) for g in genomes)} bases ({strands}), k = {res['k']}: "
+          f"{res['nodes']} nodes, {edges}{len(res['patterns'])} distinct color sets", file=sys.stderr)
     print(f"  building the graph {res['build_seconds']:.2f} s, comparing {res['compare_seconds']:.2f} s", file=sys.stderr)
     print(f"pairs: similarity from {res['similarity'][iu].min():.4f} to {res['similarity'][iu].max():.4f}",
           file=sys.stderr)
-    # evaluate() ranks pairs by two distance-like keys (lower = closer); give
-    # it 1 - similarity under both names
-    apart = 1 - res["similarity"]
-    ev = evaluate({"runs": res["shared"], "r_over_n": apart, "distance": apart}, Path(collection) / "pairwise.tsv")
-    if ev:
-        print(f"1 - similarity against the true distances ({ev['pairs']} pairs): Spearman {ev['spearman_distance']:.3f}, "
-              f"nearest neighbour right for {ev['nearest_distance']}/{d} genomes", file=sys.stderr)
+    report_agreement({"1 - similarity": 1 - res["similarity"]}, collection)
     print(f"wrote {out}/pairs.tsv, similarity_matrix.tsv", file=sys.stderr)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m pangenome.colored_debruijn.similarity", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--collection", required=True, help="directory with genomes.fasta")
+    parser.add_argument("--collection", required=True,
+                        help="collection directory: one with genomes.fasta, or an ALF run")
     parser.add_argument("--num-genomes", type=int, help="use only the first N genomes")
     parser.add_argument("--k", type=int, default=DEFAULT_K, help=f"k-mer length (default {DEFAULT_K})")
+    parser.add_argument("--step", choices=list(STEPS), default="dict",
+                        help="how the k-mers and their colors are stored (default dict); the results do not "
+                             "depend on it")
+    parser.add_argument("--forward-only", action="store_true",
+                        help="k-mers of the forward strands only (default: every genome with its reverse complement)")
     parser.add_argument("--out", help=f"output directory (default {RESULTS}/<collection>_nNNN_kKK)")
     args = parser.parse_args(argv)
 
     genomes = read_genomes(args.collection, args.num_genomes)
     default = output_dir(None, RESULTS, args.collection, len(genomes))
     out = Path(args.out) if args.out else default.with_name(f"{default.name}_k{args.k}")
-    res = similarity_debruijn(genomes, args.k)
+    res = similarity_debruijn(genomes, args.k, not args.forward_only, args.step)
     write_results(out, res)
     print_summary(res, genomes, args.collection, out)
     return 0

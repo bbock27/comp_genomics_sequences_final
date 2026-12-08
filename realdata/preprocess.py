@@ -20,7 +20,7 @@ from pathlib import Path
 
 import numpy as np
 
-from simulator.seq import clean, read_fasta, revcomp
+from sequences.seq import clean, read_fasta, revcomp
 
 ANCHOR_FILE = Path(__file__).with_name("dnaA_k12.fasta")
 K = 31

@@ -25,10 +25,9 @@ import sys
 import zipfile
 from pathlib import Path
 
-from simulator import __version__
-from simulator.cli import _samples_for
-from simulator.genomes import load_collection
-from simulator.seq import rng_for, sha256_of, write_fasta
+from sequences.collection import load_collection
+from sequences.sampling import samples_for
+from sequences.seq import rng_for, sha256_of, write_fasta
 
 from .preprocess import load_anchor, process_assembly
 
@@ -161,7 +160,7 @@ def cmd_preprocess(args: argparse.Namespace) -> int:
             fh.write("\t".join(map(str, r)) + "\n")
     manifest = {
         "kind": "real", "name": args.name, "copies": len(records), "skipped": skipped,
-        "simulator_version": __version__,
+        "simulator_version": "0.1.0",
         "genome_lengths": [len(s) for _, s in records],
         "preprocessing": "longest record only; non-ACGT removed; reverse-complemented and rotated to start at dnaA",
         "anchor_sha256": sha256_of(anchor),
@@ -174,8 +173,8 @@ def cmd_preprocess(args: argparse.Namespace) -> int:
 
 
 def cmd_samples(args: argparse.Namespace) -> int:
-    """Reads and queries for each collection size, exactly as the simulator's
-    suite writes them for a synthetic collection."""
+    """Reads and queries for each collection size, in the files and columns
+    'python -m alfsim samples' also writes."""
     out = Path(args.data) / args.name
     if not (out / "genomes.fasta").exists():
         raise SystemExit(f"{out / 'genomes.fasta'} not found; run: python -m realdata preprocess --name {args.name}")
@@ -183,7 +182,7 @@ def cmd_samples(args: argparse.Namespace) -> int:
     total = len(col.genomes)
     sizes = sorted({n for n in args.copies if n < total} | {total})
     log(f"sampling reads and queries from {total} genomes for sizes {sizes} ...")
-    for n, name, items, writer in _samples_for(col, args.name, sizes, args):
+    for n, name, items, writer in samples_for(col.genomes, args.name, sizes, args):
         sub = out / f"n{n:03d}"
         sub.mkdir(parents=True, exist_ok=True)
         writer(sub / name, items)
@@ -229,7 +228,7 @@ def build_parser() -> argparse.ArgumentParser:
         p.add_argument("--min-votes", type=int, default=20, help="skip genomes with fewer agreeing dnaA k-mers")
 
     def sample_options(p: argparse.ArgumentParser) -> None:
-        # same defaults as 'python -m simulator suite'
+        # same defaults as 'python -m alfsim samples'
         p.add_argument("--copies", type=int, nargs="+", default=[1, 2, 4, 8, 16, 32],
                        help="collection sizes; the full collection is always included")
         p.add_argument("--num-reads", type=int, default=10000)
