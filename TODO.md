@@ -113,7 +113,7 @@ Still open:
 - Read scoring (`score_reads`, `read_truth`, `default_read_files`) moved to `pangenome/scoring.py`, shared by both methods.
 
 Still open:
-- **The experiments still measure the forward-strand graph.** `experiments/accuracy_stress.py` and `experiments/debruijn_colored.py` pass `both_strands=False` / `--forward-only`, so they keep reproducing their saved tables. Comparing against the both-strand BWT is fairer with both strands on the graph too: drop those arguments and rerun (the k sweep, spectrum and growth parts of `debruijn_colored` call `graph.build_graph` directly and would need the table classes instead).
-- **No experiment compares read assignment between the two methods yet.** `experiments/read_assignment.py` runs the BWT only; the graph can be added as a second method using `pangenome.colored_debruijn.assign_reads.assign` and the same `score_reads`.
+- Done since: `experiments/accuracy_stress.py` and `experiments/debruijn_colored.py` use the both-strand graph (the k sweep stays on the forward graph of `graph.py`, since it reports edges and branching nodes, which the both-strand table does not build); `experiments/read_assignment.py` runs both methods on the same reads; `experiments/held_out_reads.py` assigns reads of a genome left out of the index.
+- `experiments.debruijn_colored`'s scaling still times the dictionary step only; the packed step could be added there as another method.
 - The packed step needs k <= 32 and its build peaks well above the finished table (about 2.6 GB for 16 genomes of 4.6 Mb, table 163 MB): the sort holds every k-mer of every genome at once. Merging genomes in one at a time would cap that.
 - The dictionary step keeps k-mers that contain a character other than A, C, G, T; the packed step skips them. The collections in `data/` have none.

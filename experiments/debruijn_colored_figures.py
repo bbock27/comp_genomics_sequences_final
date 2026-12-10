@@ -35,7 +35,7 @@ COLLECTION_NAMES = {LOW: "0.1% root-to-leaf divergence", HIGH: "1% root-to-leaf 
 def plot_k_sweep(plt, FuncFormatter, NullFormatter, LogLocator) -> None:
     table = read_table(measured.OUT / "k_sweep.tsv")
     fig = new_figure(plt, 14, 6.2, "Colored de Bruijn graph: choosing k",
-                     f"16 ALF genomes of 100 kb ({SMALL[LOW]}, {SMALL[HIGH]}); the graph reads forward strands only. A branching node has edges to more than "
+                     f"16 ALF genomes of 100 kb ({SMALL[LOW]}, {SMALL[HIGH]}); forward-strand graph. A branching node has edges to more than "
                      "one next k-mer.\nAccuracy = rank correlation (Spearman) between similarity and the true "
                      "distance of the 120 pairs, sign flipped so 1 is perfect.")
     panels = [("nodes", "Nodes (distinct k-mers)", "small k: every possible k-mer occurs, so the graph is full",

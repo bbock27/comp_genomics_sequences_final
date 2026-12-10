@@ -63,7 +63,8 @@ python -m pangenome.colored_debruijn.assign_reads --collection data/alf/d0.01 --
 
 ```sh
 python -m experiments.accuracy_stress run          # both measures as genomes diverge
-python -m experiments.read_assignment run          # read assignment accuracy
+python -m experiments.read_assignment run          # read assignment accuracy, BWT against de Bruijn graph
+python -m experiments.held_out_reads run           # reads from a genome that is not in the index
 python -m experiments.bwt_construction run         # the nine builders side by side
 python -m experiments.ropebwt3_comparison run --ropebwt3 PATH   # each index step against ropebwt3
 python -m experiments.debruijn_colored run         # colored de Bruijn graph against the BWT

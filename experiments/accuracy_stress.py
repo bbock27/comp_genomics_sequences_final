@@ -12,7 +12,8 @@ counted on ALF's true alignments (differing columns per site, indels
 included).
 
 Measures
-    debruijn   1 - shared k-mers / all k-mers of the pair (k = 31)
+    debruijn   1 - shared k-mers / all k-mers of the pair (k = 31), a k-mer and
+               its reverse complement counted as one
     bwt        (r(A,B) - max(r(A), r(B))) / min(r(A), r(B)), r = runs in the BWT
                of the genomes and their reverse complements
 
@@ -100,7 +101,7 @@ def run() -> None:
             genomes = alf_genomes(GENOME_LENGTH, GENOMES, divergence, seed)
             truth, _kind = alf_truth(GENOME_LENGTH, GENOMES, divergence, seed)
             iu = np.triu_indices(GENOMES, 1)
-            jaccard = similarity_debruijn(genomes, DEFAULT_K, both_strands=False)["similarity"]
+            jaccard = similarity_debruijn(genomes, DEFAULT_K, step="packed")["similarity"]
             distance = similarity(genomes)["distance"]
             # pairs the measure can no longer separate: no shared k-mer, or as many runs as unrelated genomes
             limits = {"debruijn": int(np.count_nonzero(jaccard[iu] == 0)),

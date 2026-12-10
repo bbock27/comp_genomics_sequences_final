@@ -10,8 +10,9 @@ de Bruijn   similarity = shared k-mers / all k-mers of the pair (intersection
             over union), from pangenome.colored_debruijn
 naive BWT   distance from the run count of a separate BWT per pair, built by
             prefix doubling (pangenome.bwt.similarity, method naive). The BWT
-            methods index every genome with its reverse complement; the
-            graph reads forward strands only.
+            methods index every genome with its reverse complement, and so
+            does the graph (a k-mer and its reverse complement are one node),
+            except in the k sweep.
 SA-IS BWT   the same distance from one BWT of the whole collection, built by
             SA-IS, and one sweep (pangenome.bwt.similarity, builder sais)
 
@@ -23,7 +24,8 @@ run   uses the 100 kb ALF collections in data/alf_small (16 genomes each;
       python -m alfsim suite --small) and, for unrelated genomes, 16 random
       genomes of the same length:
 
-      k sweep     graph size and accuracy for a range of k
+      k sweep     size, branching and accuracy of the forward-strand graph
+                  (pangenome.colored_debruijn.graph) for a range of k
       spectrum    how many k-mers are in exactly 1, 2, ..., 16 genomes
       growth      graph nodes and BWT runs as genomes are added one at a time
       accuracy    both measures against the true distance of every pair
@@ -56,6 +58,7 @@ from sequences.collection import TRUTH_KINDS, load_truth, read_genomes
 from pangenome.bwt.construction import build_bwt
 from pangenome.bwt.similarity import similarity, similarity_naive
 from pangenome.bwt.text import count_runs
+from pangenome.colored_debruijn.canonical import ColorTable
 from pangenome.colored_debruijn.graph import build_graph
 from pangenome.scoring import spearman
 from pangenome.colored_debruijn.similarity import DEFAULT_K, color_patterns, measures, shared_kmers, similarity_debruijn
@@ -125,7 +128,7 @@ def spectrum_and_growth() -> None:
     for name in (LOW, HIGH, CONTROL):
         genomes = collection_genomes(SMALL[name])
         d = len(genomes)
-        colors, _edges = build_graph(genomes, DEFAULT_K)
+        colors = ColorTable.build(genomes, DEFAULT_K).colors
         in_exactly = [0] * (d + 1)   # k-mers found in exactly j genomes
         first_seen = [0] * d         # k-mers whose lowest-numbered genome is j
         for members in colors.values():
@@ -164,7 +167,7 @@ def accuracy() -> None:
     for name in (LOW, HIGH):
         collection = SMALL[name]
         genomes = read_genomes(collection, None)
-        debruijn = similarity_debruijn(genomes, DEFAULT_K, both_strands=False)["similarity"]
+        debruijn = similarity_debruijn(genomes, DEFAULT_K)["similarity"]
         bwt = similarity_naive(genomes)["distance"]
         rows += accuracy_rows(collection, name, debruijn, bwt)
         log(f"accuracy  {name}")
@@ -172,7 +175,7 @@ def accuracy() -> None:
 
 
 def run_debruijn(genomes: list[str]) -> None:
-    similarity_debruijn(genomes, DEFAULT_K, both_strands=False)
+    similarity_debruijn(genomes, DEFAULT_K)
 
 
 def run_naive_bwt(genomes: list[str]) -> None:
@@ -244,7 +247,7 @@ def full() -> None:
         for row in read_records(OUT / "full_scale.tsv"):
             saved[row["method"]] = [row[c] for c in columns]
     rows = []
-    jobs = [("debruijn", ["pangenome.colored_debruijn.similarity", "--forward-only", "--collection", FULL, "--k", str(DEFAULT_K),
+    jobs = [("debruijn", ["pangenome.colored_debruijn.similarity", "--collection", FULL, "--k", str(DEFAULT_K),
                           "--out", str(debruijn_out)]),
             ("naive_bwt", ["pangenome.bwt.similarity", "--method", "naive", "--collection", FULL, "--out", str(bwt_out)]),
             ("sais_bwt", ["pangenome.bwt.similarity", "--builder", "sais", "--collection", FULL, "--out", str(sais_out)])]
