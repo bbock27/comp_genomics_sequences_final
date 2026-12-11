@@ -17,7 +17,8 @@ python pangenome/similarity_cost.py              # ways to compute the BWT dista
 python pangenome/read_assignment.py              # read -> set of genomes, BWT against graph
 python pangenome/held_out_reads.py               # reads of a genome that is not in the index
 python pangenome/debruijn_k_sweep.py             # the graph alone: choosing k, growth
-python pangenome/real_genomes.py                 # both questions on 50 real genomes (graph part needs --graph and about 15 GB)
+python pangenome/debruijn_memory.py              # time and peak memory of the graph at full size (28 GB)
+python pangenome/real_genomes.py                 # both questions on 50 real genomes (graph part needs --graph and 28 GB)
 
 python pangenome/versions/1_prefix_doubling.py      # how the string index was built, one script per version;
 python pangenome/versions/2_sais.py                 # each holds its version's code, measures it and checks it
@@ -29,4 +30,4 @@ python pangenome/versions/ropebwt3_comparison.py PATH   # ropebwt3 on the same g
 
 Each script writes its table and figures to `pangenome/results/<name>/`. `--plot` redraws figures from the saved table and `--full` uses the 4.6 Mb collections, where a script has them. On the 100 kb collections every script reproduces the tables under `results/` except for times and memory.
 
-The dictionary graph costs about 570 bytes per k-mer: 16 genomes of 4.6 Mb need about 8 GB, and the 50 real genomes do not fit in 16 GB.
+The dictionary graph costs about 850 bytes per k-mer: 16 genomes of 4.6 Mb need about 12 GB and the 50 real genomes 28 GB (`debruijn_memory.py` measures this).

@@ -50,7 +50,7 @@ bwt.distances(index)                       # a matrix: 0 for identical genomes, 
 
 Every genome is indexed with its reverse complement unless `both_strands=False` is passed.
 
-The de Bruijn graph is simple, slow and large: about 570 bytes per k-mer, so 16 genomes of 4.6 Mb take about two minutes and 8 GB, and the 50 real genomes do not fit in 16 GB.
+The de Bruijn graph is simple, slow and large: about 850 bytes per k-mer, so 16 genomes of 4.6 Mb take about two minutes and 12 GB, and the 50 real genomes take 28 GB.
 
 ## Running
 

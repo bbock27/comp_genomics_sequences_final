@@ -1,0 +1,8 @@
+genomes	pairs	measure	against	spearman	nearest_right	seconds
+50	1225	bwt	identity	0.9842	32	651.7
+50	1225	bwt	content	0.8433	30	651.7
+50	1225	bwt	debruijn	0.9845	35	651.7
+50	1225	debruijn	identity	0.9809	36	468.9
+50	1225	debruijn	content	0.8617	38	468.9
+50	1225	debruijn	bwt	0.9845	35	468.9
+50	1225	content	identity	0.8139	31	
