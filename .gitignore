@@ -29,4 +29,3 @@ dist/
 
 # the report is kept locally; only its figures and tables are tracked
 /writeup/report.*
-/writeup/outline.*
