@@ -1,260 +1,256 @@
-"""Command-line interface: python -m alfsim <command> ...
+"""Simulated genome collections with ALF.
 
-Commands
---------
-install   download the pinned ALF stand-alone release into alf_tools/
-genomes   evolve a reference into a set of related genomes with ALF
-suite     'genomes' for a grid of divergences
-samples   reads and query patterns with ground truth, drawn from an ALF run
+    python -m alfsim [--small] [--divergence D ...]
+
+evolves the reference into 16 related genomes for each divergence and writes
+them to data/alf (or data/alf_small with --small). For any other size call
+make_genomes(ref_length, species, divergence, seed, out), as
+experiments/helpers.py does.
+
+ALF (https://github.com/DessimozLab/ALF) evolves a root genome, an ordered set
+of sequences ("loci"), along a species tree. It is written in the Darwin
+language, and its release bundles the Darwin interpreter for Linux x86-64 and
+macOS x86-64 (the latter runs on Apple silicon through Rosetta). ALF's output
+is left exactly as ALF wrote it, in OUT/alf/.
+
+ALF (alf_tools/ALF_standalone) and the reference genome
+(data/reference/ecoli_k12_mg1655.fasta) have to be downloaded once by hand.
+The two commands are in alfsim/README.md.
+
+The model is fixed. Only the reference length, the number of genomes, the
+divergence and the seed change from one collection to the next.
+
+    substitutions   HKY, transitions twice as fast as transversions, base
+                    frequencies of the reference
+    indels          0.125 insertions and 0.125 deletions per substitution,
+                    geometric lengths with mean 2, at most 10 bases
+    tree            random birth-death tree, leaves at uneven depths, scaled so
+                    that the deepest leaf is `divergence` substitutions per
+                    site from the root
+    loci            the reference cut into pieces of 5000 bases; no
+                    duplication, loss, transfer, inversion or translocation
 """
-
-from __future__ import annotations
 
 import argparse
 import json
+import platform
+import subprocess
 import sys
 import time
-from dataclasses import asdict
 from pathlib import Path
 
-from sequences.collection import load_collection
-from sequences.reference import DEFAULT_REFERENCE, ECOLI_ACCESSION, fetch_reference, load_reference
-from sequences.sampling import samples_for
-from sequences.seq import sha256_of, write_fasta
+from pangenome.data.seq import clean, read_fasta, sha256_of, write_fasta
 
-from . import __version__
-from .ingest import RUN_NAME as INGEST_RUN_NAME, find_run
-from .alf import (
-    ALF_SHA256, ALF_URL, ALF_VERSION, INDEL_MODELS, NUCLEOTIDE_MODELS, RUN_NAME, AlfError, AlfParams, alf_home,
-    base_frequencies, darwin_binary, install, locus_id, render_params, run_alf, split_loci, write_root_db,
-)
+def log(message):
+    print(message, file=sys.stderr, flush=True)
 
 
-def log(msg: str) -> None:
-    print(msg, file=sys.stderr, flush=True)
+ALF_VERSION = "0.99"
+ALF_URL = f"https://github.com/DessimozLab/ALF/releases/download/{ALF_VERSION}/ALF_standalone.tar.gz"
+ALF_HOME = Path(__file__).resolve().parent.parent / "alf_tools" / "ALF_standalone"
+RUN_NAME = "alf"  # ALF writes everything to OUT/alf/
+FINISHED = "simulation finished!"
+
+DEFAULT_REFERENCE = "data/reference/ecoli_k12_mg1655.fasta"
+LOCUS_LENGTH = 5000
+
+# The parameter file ALF reads (Darwin syntax). Distances and rates are in
+# substitutions per site (unitIsPam := false), not ALF's default PAM units.
+PARAMETERS = """\
+# Written by alfsim (python -m alfsim). Parameters for ALF, https://github.com/DessimozLab/ALF
+SetRand({seed}):
+
+# root genome: nucleotide loci of a real sequence
+realorganism := '{root_db}':
+
+# one sequence type: neutral DNA, substitutions and indels, no rate variation among sites
+substModels := [SubstitutionModel('HKY', [2, 1], {frequencies}, true)]:
+indelModels := [IndelModel(0.125, 'GEOM', [0.5], 10)]:
+rateVarModels := [RateVarModel()]:
+seqTypes := [[1, 1, 1, 'dna']]:
+seqTypeAssignments := [1]:
+modelSwitchS := [[1]]:
+modelSwitchD := [[1]]:
+amongGeneDistr := 'None':
+
+# species tree; branch lengths and rates in substitutions per site
+unitIsPam := false:
+treeType := 'BDTree':
+NSpecies := {species}:
+birthRate := 0.01:
+deathRate := 0.001:
+ultrametric := false:
+mutRate := {divergence}:
+scaleTree := true:
+
+# locus-level events
+geneDuplRate := 0:
+transDupl := 0.5:
+numberDupl := 5:
+geneLossRate := 0:
+numberLoss := 5:
+lgtRate := 0:
+orthRep := 0:
+lgtGRate := 0:
+lgtGSize := 10:
+invers := 0:
+invSize := 5:
+transloc := 0:
+transSize := 5:
+invtrans := 0:
+fissionRate := 0:
+fusionRate := 0:
+
+mname := 'alf':
+simOutput := {{'Fasta', 'Newick', 'MSA', NULL}}:
+"""
 
 
-def make_genomes(args: argparse.Namespace, divergence: float, out: Path) -> Path:
-    """Prepare ALF's input in ``out`` and run it. ALF's files land in out/alf/."""
-    home = alf_home(args.alf_home)
-    darwin_binary(home)  # fail before any work if ALF is missing
+# ---------------------------------------------------------------- the reference genome
+
+def load_reference(length):
+    """(header, bases) of the reference, or of its first ``length`` bases."""
+    path = DEFAULT_REFERENCE
+    if not Path(path).exists():
+        raise SystemExit(f"{path} not found; see alfsim/README.md for the download")
+    records = read_fasta(path)
+    if not records:
+        raise SystemExit(f"{path}: no FASTA records")
+    if len(records) > 1:
+        log(f"warning: {path} has {len(records)} records; using only the first ({records[0][0]})")
+    header, raw = records[0]
+    seq, dropped = clean(raw)
+    if dropped:
+        log(f"warning: dropped {dropped} non-ACGT characters from the reference")
+    if length is not None:
+        if not 0 < length <= len(seq):
+            raise SystemExit(f"the reference has {len(seq)} bases, asked for {length}")
+        seq, header = seq[:length], f"{header} [region 0..{length}]"
+    return header, seq
+
+
+# ---------------------------------------------------------------- finding ALF
+
+def darwin_binary():
+    """The Darwin interpreter for this machine. ALF's own bin/alfdarwin script
+    refuses anything but x86-64; the macOS binary also runs on Apple silicon
+    through Rosetta, so it is called directly."""
+    system, machine = platform.system(), platform.machine()
+    if system == "Linux" and machine == "x86_64":
+        name = "alfdarwin.linux64"
+    elif system == "Darwin" and machine in ("x86_64", "arm64"):
+        name = "alfdarwin.mac64"
+    else:
+        raise SystemExit(f"ALF ships no Darwin binary for {system} {machine}")
+    binary = ALF_HOME / "bin" / name
+    if not binary.exists():
+        raise SystemExit(f"{binary} not found; see alfsim/README.md for the download")
+    return binary
+
+
+# ---------------------------------------------------------------- the root genome
+
+def split_loci(sequence, locus_length):
+    """Cut a sequence into consecutive loci of locus_length bases, as (start,
+    bases) pairs. Joined in order they give the sequence back. A final piece
+    shorter than half a locus is added to the one before it."""
+    loci = [(i, sequence[i:i + locus_length]) for i in range(0, len(sequence), locus_length)]
+    if len(loci) > 1 and len(loci[-1][1]) < locus_length / 2:
+        start, last = loci[-2]
+        loci[-2:] = [(start, last + loci[-1][1])]
+    return loci
+
+
+def locus_id(index, start, length):
+    return f"L{index + 1:06d}_{start}_{start + length}"
+
+
+def write_root_db(path, loci):
+    """Write the root genome as a Darwin database of nucleotide entries. These
+    are the records ALF's bin/fasta2darwin -d writes; we write them ourselves
+    because that script's launcher rejects Apple silicon."""
+    with open(path, "w") as fh:
+        fh.write("<5LETTERNAME>ROOTG</5LETTERNAME>\n<OS>Unknown</OS>\n<KINGDOM>Unknown</KINGDOM>\n")
+        for index, (start, bases) in enumerate(loci):
+            fh.write(f"<E><ID>{locus_id(index, start, len(bases))}</ID><SEQ>AAA</SEQ><DNA>{bases}</DNA></E>\n")
+
+
+def base_frequencies(sequence):
+    """Frequencies of A, C, G, T, in ALF's order. ALF refuses frequencies that
+    do not add up to 1, so T takes what rounding the other three leaves."""
+    total = len(sequence) or 1
+    a, c, g = [round(sequence.count(base) / total, 6) for base in "ACG"]
+    return [a, c, g, round(1 - a - c - g, 6)]
+
+
+def parameter_file(root_db, frequencies, species, divergence, seed):
+    shown = "[" + ", ".join(f"{value:.10g}" for value in frequencies) + "]"
+    return PARAMETERS.format(seed=seed, root_db=root_db, frequencies=shown, species=species,
+                             divergence=f"{divergence:.10g}")
+
+
+# ---------------------------------------------------------------- running ALF
+
+# Darwin recurses deeply and crashes on the default stack, so we raise the
+# limit first like ALF's launcher does ('ulimit -s hard' on macOS, 'unlimited'
+# on Linux). This goes through a shell because resource.setrlimit cannot raise
+# the stack limit on macOS.
+LAUNCH = 'ulimit -s "$1" 2>/dev/null || ulimit -s hard; shift; exec "$@"'
+
+
+def make_genomes(ref_length, species, divergence, seed, out):
+    """Write ALF's input to out/ and run ALF. Its files end up in out/alf/ and its log in out/alf.log."""
+    binary = darwin_binary()  # fail before any work if ALF is missing
+    out = Path(out)
     if (out / RUN_NAME).exists():
         raise SystemExit(f"{out / RUN_NAME} already exists; choose another --out or remove it first")
-    header, ref = load_reference(args.reference, args.ref_start, args.ref_length)
-    loci = split_loci(ref, args.locus_length)
+    header, ref = load_reference(ref_length)
+    loci = split_loci(ref, LOCUS_LENGTH)
     out.mkdir(parents=True, exist_ok=True)
     out = out.resolve()
-    write_fasta(out / "root_loci.fasta", ((locus_id(i, s, len(b)), b) for i, (s, b) in enumerate(loci)))
+    if "'" in str(out):
+        raise SystemExit(f"ALF cannot read a path that contains a quote: {out}")
+    records = [(locus_id(i, start, len(bases)), bases) for i, (start, bases) in enumerate(loci)]
+    write_fasta(out / "root_loci.fasta", records)
     write_root_db(out / "root.db", loci)
-
-    params = AlfParams(
-        root_db=str(out / "root.db"), species=args.species, divergence=divergence, seed=args.seed,
-        tree_file=str(Path(args.tree).resolve()) if args.tree else None,
-        birth_rate=args.birth_rate, death_rate=args.death_rate, ultrametric=args.ultrametric,
-        subst_model=args.subst_model, subst_params=args.subst_params or default_subst_params(args.subst_model),
-        frequencies=base_frequencies(ref), indel_rate=args.indel_rate, indel_model=args.indel_model,
-        indel_params=args.indel_params, max_indel=args.max_indel, duplication_rate=args.duplication_rate,
-        loss_rate=args.loss_rate, lgt_rate=args.lgt_rate, inversion_rate=args.inversion_rate,
-        translocation_rate=args.translocation_rate, outputs=tuple(args.outputs),
-    )
     params_file = out / "alf-params.drw"
-    params_file.write_text(render_params(params))
+    params_file.write_text(parameter_file(out / "root.db", base_frequencies(ref), species, divergence, seed))
     run = {
-        "kind": "alf", "alfsim_version": __version__,
-        "alf": {"version": ALF_VERSION, "url": ALF_URL, "sha256": ALF_SHA256},
+        "kind": "alf",
+        "alf": {"version": ALF_VERSION, "url": ALF_URL},
         "reference": {"header": header, "length": len(ref), "sha256": sha256_of(ref)},
-        "loci": len(loci), "locus_length": args.locus_length, "params": asdict(params),
+        "loci": len(loci), "locus_length": LOCUS_LENGTH,
+        "species": species, "divergence": divergence, "seed": seed,
         "note": "ALF's own output is in alf/, unmodified. One FASTA per species (alf/DB/SE###_dna.fa), "
-                "one record per locus.",
+                "one record per locus. The model is in alf-params.drw.",
     }
     (out / "run.json").write_text(json.dumps(run, indent=2) + "\n")
 
     start = time.time()
     log(f"  running ALF: {len(loci)} loci, {len(ref)} bases, divergence {divergence:g} -> {out}")
-    try:
-        run_dir = run_alf(params_file, out, home)
-    except AlfError as error:
-        raise SystemExit(str(error))
-    species = sorted(run_dir.glob("DB/SE*_dna.fa"))
-    log(f"  {run_dir}: {len(species)} genomes in {time.time() - start:.0f} s")
+    limit = "unlimited" if platform.system() == "Linux" else "hard"
+    command = ["/bin/sh", "-c", LAUNCH, "sh", limit, str(binary), "-l", str(ALF_HOME / "lib")]
+    program = f"paramfile := '{params_file}': wdir := '{out}': ReadProgram(libname.'/simulator/evolstart.drw'): done:\n"
+    log_path = out / "alf.log"
+    with open(log_path, "w") as log_file:
+        result = subprocess.run(command, input=program, text=True, stdout=log_file, stderr=subprocess.STDOUT, cwd=out)
+    if result.returncode != 0 or FINISHED not in log_path.read_text(errors="replace"):
+        raise SystemExit(f"ALF did not finish (exit status {result.returncode}); see {log_path}")
+    run_dir = out / RUN_NAME
+    log(f"  {run_dir}: {len(list(run_dir.glob('DB/SE*_dna.fa')))} genomes in {time.time() - start:.0f} s")
     return run_dir
 
 
-def default_subst_params(model: str) -> list[float]:
-    """Transitions twice as fast as transversions; GTR gets equal rates."""
-    return {"HKY": [2.0, 1.0], "F84": [2.0, 1.0], "TN93": [2.0, 2.0, 1.0], "GTR": [1.0] * 6}[model]
+# ---------------------------------------------------------------- the commands
 
-
-# --------------------------------------------------------------------------
-# commands
-# --------------------------------------------------------------------------
-
-def cmd_fetch(args: argparse.Namespace) -> int:
-    fetch_reference(args.out, args.accession, args.force)
-    return 0
-
-
-def cmd_install(args: argparse.Namespace) -> int:
-    try:
-        home = install(args.alf_home, args.force)
-        binary = darwin_binary(home)
-    except AlfError as error:
-        raise SystemExit(str(error))
-    log(f"ALF {ALF_VERSION} is in {home} (interpreter: {binary.name})")
-    return 0
-
-
-def cmd_genomes(args: argparse.Namespace) -> int:
-    make_genomes(args, args.divergence, Path(args.out))
-    return 0
-
-
-def cmd_suite(args: argparse.Namespace) -> int:
-    if args.small:
-        args.ref_length = args.ref_length or 100_000
-        args.out = args.out or "data/alf_small"
-    args.out = args.out or "data/alf"
-    out = Path(args.out)
-    start = time.time()
-    for d in args.divergence:
-        log(f"[{time.time() - start:5.0f}s] ALF genomes at divergence {d:g}")
-        make_genomes(args, d, out / f"d{d:g}")
-    config = {k: v for k, v in vars(args).items() if k not in ("func", "command")}
-    (out / "suite.json").write_text(json.dumps(config, indent=2) + "\n")
-    log(f"[{time.time() - start:5.0f}s] done: {out}")
-    return 0
-
-
-def cmd_samples(args: argparse.Namespace) -> int:
-    """Reads and queries for each collection size, in the files and columns
-    'python -m realdata samples' also writes. They go next to the
-    ALF run, never into it."""
-    run = find_run(args.collection)
-    if run is None:
-        raise SystemExit(f"{args.collection} is not an ALF run (no DB/SE###_dna.fa)")
-    if args.out:
-        out = Path(args.out)
-    elif run.name == INGEST_RUN_NAME:
-        out = run.parent
-    else:
-        raise SystemExit("--out is needed for an ALF run that was not made by 'python -m alfsim genomes'")
-    col = load_collection(run)
-    total = len(col.genomes)
-    sizes = sorted({n for n in args.copies if n < total} | {total})
-    log(f"sampling reads and queries from {total} genomes for sizes {sizes} ...")
-    label = f"alf/{out.name}"
-    for n, name, items, writer in samples_for(col.genomes, label, sizes, args):
-        sub = out / f"n{n:03d}"
-        sub.mkdir(parents=True, exist_ok=True)
-        writer(sub / name, items)
-    samples = {
-        "run": str(run), "sizes": sizes, "seed": args.seed, "num_reads": args.num_reads,
-        "read_length": args.read_length, "read_error_rates": args.read_error_rates,
-        "both_strands": args.both_strands, "num_queries_per_class": args.num_queries,
-        "query_length": args.query_length, "mutations": args.mutations,
-        "query_classes": ["present", "mutated", "random"],
-        "note": "Genome g00i is ALF species SE00(i+1); a genome is its locus records joined in file order. "
-                "ref_offset is -1: an ALF run has no reference coordinates.",
-    }
-    (out / "samples.json").write_text(json.dumps(samples, indent=2) + "\n")
-    log(f"wrote {', '.join(f'n{n:03d}' for n in sizes)} under {out}")
-    return 0
-
-
-# --------------------------------------------------------------------------
-# argument parsing
-# --------------------------------------------------------------------------
-
-def _add_common(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--alf-home", help="ALF install directory (default: $ALF_HOME, else alf_tools/ALF_standalone)")
-    p.add_argument("--reference", default=DEFAULT_REFERENCE, help=f"root genome FASTA (default {DEFAULT_REFERENCE})")
-    p.add_argument("--ref-start", type=int, default=0, help="use the reference from this 0-based position")
-    p.add_argument("--ref-length", type=int, help="use only this many reference bases")
-    p.add_argument("--locus-length", type=int, default=5000,
-                   help="the reference is cut into consecutive loci of this many bases (default 5000)")
-    p.add_argument("--seed", type=int, default=0, help="ALF random seed (default 0)")
-
-    g = p.add_argument_group("species tree")
-    g.add_argument("--species", type=int, default=16, help="number of genomes (default 16)")
-    g.add_argument("--tree", help="Newick tree in substitutions per site, instead of a random birth-death tree")
-    g.add_argument("--birth-rate", type=float, default=0.01, help="birth-death tree: birth rate (default 0.01)")
-    g.add_argument("--death-rate", type=float, default=0.001, help="birth-death tree: death rate (default 0.001)")
-    g.add_argument("--ultrametric", action="store_true", help="keep every leaf at the same depth")
-
-    g = p.add_argument_group("sequence evolution")
-    g.add_argument("--subst-model", choices=sorted(NUCLEOTIDE_MODELS), default="HKY",
-                   help="nucleotide substitution model (default HKY)")
-    g.add_argument("--subst-params", type=float, nargs="+",
-                   help="rate parameters of the model (default: transitions twice as fast as transversions)")
-    g.add_argument("--indel-rate", type=float, default=0.125,
-                   help="insertions, and separately deletions, per substitution (default 0.125; 0 turns indels off)")
-    g.add_argument("--indel-model", choices=sorted(INDEL_MODELS), default="GEOM",
-                   help="indel length distribution (default GEOM)")
-    g.add_argument("--indel-params", type=float, nargs="+", default=[0.5],
-                   help="parameters of the length distribution (default 0.5: geometric, mean 2)")
-    g.add_argument("--max-indel", type=int, default=10, help="longest indel (default 10)")
-
-    g = p.add_argument_group("locus-level events (rates per locus per substitution per site; default off)")
-    g.add_argument("--duplication-rate", type=float, default=0.0)
-    g.add_argument("--loss-rate", type=float, default=0.0)
-    g.add_argument("--lgt-rate", type=float, default=0.0, help="lateral transfer of single loci")
-    g.add_argument("--inversion-rate", type=float, default=0.0)
-    g.add_argument("--translocation-rate", type=float, default=0.0)
-
-    p.add_argument("--outputs", nargs="+", default=["Fasta", "Newick", "MSA"],
-                   help="ALF simOutput values (default: Fasta Newick MSA; also GeneTrees, Ancestral, DarwinDB, ...)")
-
-
-def build_parser() -> argparse.ArgumentParser:
+def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m alfsim", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    sub = parser.add_subparsers(dest="command", required=True)
-
-    p = sub.add_parser("fetch-reference", help="download the E. coli K-12 MG1655 reference")
-    p.add_argument("--out", default=DEFAULT_REFERENCE)
-    p.add_argument("--accession", default=ECOLI_ACCESSION)
-    p.add_argument("--force", action="store_true")
-    p.set_defaults(func=cmd_fetch)
-
-    p = sub.add_parser("install", help="download ALF into alf_tools/")
-    p.add_argument("--alf-home", help="install directory (default: $ALF_HOME, else alf_tools/ALF_standalone)")
-    p.add_argument("--force", action="store_true", help="download again even if ALF is already there")
-    p.set_defaults(func=cmd_install)
-
-    p = sub.add_parser("genomes", help="evolve the reference into related genomes")
-    _add_common(p)
-    p.add_argument("--divergence", type=float, default=0.01,
-                   help="substitutions per site from the root to the deepest leaf (default 0.01)")
-    p.add_argument("--out", required=True, help="output directory")
-    p.set_defaults(func=cmd_genomes)
-
-    p = sub.add_parser("suite", help="genomes for a grid of divergences")
-    _add_common(p)
-    p.add_argument("--divergence", type=float, nargs="+", default=[0.001, 0.01],
-                   help="one collection per value (default 0.001 0.01)")
-    p.add_argument("--small", action="store_true", help="first 100 kb of the reference, written to data/alf_small")
-    p.add_argument("--out", help="output directory (default data/alf)")
-    p.set_defaults(func=cmd_suite)
-
-    # same defaults as 'python -m realdata samples'
-    p = sub.add_parser("samples", help="reads and queries with ground truth from an ALF run")
-    p.add_argument("--collection", required=True, help="ALF run, or the directory 'genomes' wrote around it")
-    p.add_argument("--out", help="where the nNNN/ directories go (default: next to the run's alf/ directory)")
-    p.add_argument("--copies", type=int, nargs="+", default=[1, 2, 4, 8, 16],
-                   help="collection sizes (the first N genomes); the full collection is always included")
-    p.add_argument("--num-reads", type=int, default=10000)
-    p.add_argument("--read-length", type=int, default=150)
-    p.add_argument("--read-error-rates", type=float, nargs="+", default=[0.0, 0.01])
-    p.add_argument("--both-strands", action="store_true")
-    p.add_argument("--num-queries", type=int, default=250, help="queries per class")
-    p.add_argument("--query-length", type=int, default=100)
-    p.add_argument("--mutations", type=int, default=1)
-    p.add_argument("--no-truth", action="store_true")
-    p.add_argument("--seed", type=int, default=447)
-    p.set_defaults(func=cmd_samples)
-    return parser
-
-
-def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    return args.func(args)
+    parser.add_argument("--small", action="store_true", help="first 100 kb of the reference, written to data/alf_small")
+    parser.add_argument("--divergence", type=float, nargs="+", default=[0.001, 0.01],
+                        help="one collection of 16 genomes per value (default 0.001 0.01)")
+    args = parser.parse_args(argv)
+    out = Path("data/alf_small" if args.small else "data/alf")
+    for divergence in args.divergence:
+        make_genomes(100_000 if args.small else None, 16, divergence, 0, out / f"d{divergence:g}")
+    return 0

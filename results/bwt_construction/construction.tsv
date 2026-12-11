@@ -1,89 +1,20 @@
-collection	genomes	symbols	builder	status	seconds	peak_rss_bytes	same_as_sais32	merge_passes	detail	threads	host	sha256
-unrelated	16	3200032	sais32	ok	0.14	179535872	True			1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-unrelated	16	3200032	prefix_doubling	ok	0.51	273580032	True			1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-unrelated	16	3200032	sais	ok	0.16	278380544	True			1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-unrelated	16	3200032	sais_compact	ok	0.12	163348480	True			1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-unrelated	16	3200032	bucket_sort	ok	0.07	166526976	True			10	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-unrelated	16	3200032	merge	ok	0.41	147800064	True	22		1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-0.1%	16	3199948	sais32	ok	0.09	180600832	True			1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-0.1%	16	3199948	prefix_doubling	ok	2.86	260128768	True			1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-0.1%	16	3199948	sais	ok	0.14	267091968	True			1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-0.1%	16	3199948	sais_compact	ok	0.10	156434432	True			1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-0.1%	16	3199948	bucket_sort	ok	1.50	163397632	True			10	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-0.1%	16	3199948	merge	ok	193.18	133447680	True	43248		1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-1%	16	3198558	sais32	ok	0.11	179929088	True			1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-1%	16	3198558	prefix_doubling	ok	2.72	262963200	True			1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-1%	16	3198558	sais	ok	0.14	270057472	True			1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-1%	16	3198558	sais_compact	ok	0.10	161742848	True			1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-1%	16	3198558	bucket_sort	ok	0.29	160514048	True			10	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-1%	16	3198558	merge	ok	53.65	140361728	True	17501		1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-identical	16	3199360	sais32	ok	0.10	179077120	True			1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-identical	16	3199360	prefix_doubling	ok	3.45	255049728	True			1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-identical	16	3199360	sais	ok	0.14	263208960	True			1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-identical	16	3199360	sais_compact	ok	0.11	157483008	True			1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-identical	16	3199360	bucket_sort	ok	78.66	154320896	True			10	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-identical	16	3199360	merge	ok	1.35	141623296	True	49		1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-full 1%	4	37134740	sais32	ok	3.31	812187648	True			1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	4	37134740	prefix_doubling	ok	36.09	1818886144	True			1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	4	37134740	sais	ok	3.93	1392246784	True			1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	4	37134740	sais_compact	ok	3.02	725893120	True			1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	4	37134740	bucket_sort	ok	3.45	587857920	True			10	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	4	37134740	merge	ok	89.51	476987392	True	809		1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	16	148537320	sais32	ok	11.41	2678145024	True			1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 1%	16	148537320	sais	ok	14.07	3476471808	True			1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 1%	16	148537320	sais_compact	ok	11.03	2391621632	True			1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 1%	16	148537320	bucket_sort	ok	33.84	1944403968	True			10	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 1%	16		merge	over 300 s							Bradys-MacBook-Pro-2.local	
-unrelated	16	3200032	pfp	ok	0.30	233406464	True		parse 31528 phrases, 31394 distinct, dictionary 3545182 characters	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-0.1%	16	3199948	pfp	ok	0.11	145686528	True		parse 32668 phrases, 3598 distinct, dictionary 511562 characters	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-1%	16	3198558	pfp	ok	0.23	178700288	True		parse 32596 phrases, 11957 distinct, dictionary 1805693 characters	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-identical	16	3199360	pfp	ok	0.07	133595136	True		parse 32148 phrases, 2040 distinct, dictionary 231412 characters	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-full 1%	4	37134740	pfp	ok	5.73	964984832	True		parse 370708 phrases, 270362 distinct, dictionary 36301894 characters	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	16	148537320	pfp	ok	18.27	2094055424	True		parse 1493433 phrases, 539785 distinct, dictionary 84520689 characters	1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-unrelated	16	3200032	pfp:10:20	ok	0.39	273711104	True		parse 159406 phrases, 156229 distinct, dictionary 4914272 characters	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-unrelated	16	3200032	pfp:10:50	ok	0.30	236486656	True		parse 63699 phrases, 63150 distinct, dictionary 3893895 characters	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-unrelated	16	3200032	pfp:10:200	ok	0.26	222199808	True		parse 15889 phrases, 15855 distinct, dictionary 3374386 characters	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-unrelated	16	3200032	pfp:10:400	ok	0.25	226541568	True		parse 7927 phrases, 7917 distinct, dictionary 3287106 characters	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-0.1%	16	3199948	pfp:10:20	ok	0.10	144506880	True		parse 161054 phrases, 12225 distinct, dictionary 406372 characters	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-0.1%	16	3199948	pfp:10:50	ok	0.10	138166272	True		parse 65722 phrases, 5858 distinct, dictionary 416544 characters	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-0.1%	16	3199948	pfp:10:200	ok	0.13	137478144	True		parse 16842 phrases, 2466 distinct, dictionary 717458 characters	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-0.1%	16	3199948	pfp:10:400	ok	0.15	158187520	True		parse 8615 phrases, 1798 distinct, dictionary 1054975 characters	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-1%	16	3198558	pfp:10:20	ok	0.17	167510016	True		parse 161273 phrases, 28520 distinct, dictionary 1083995 characters	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-1%	16	3198558	pfp:10:50	ok	0.19	167755776	True		parse 65755 phrases, 17119 distinct, dictionary 1408095 characters	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-1%	16	3198558	pfp:10:200	ok	0.24	191971328	True		parse 16764 phrases, 8170 distinct, dictionary 2219498 characters	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-1%	16	3198558	pfp:10:400	ok	0.26	192544768	True		parse 8634 phrases, 5241 distinct, dictionary 2580160 characters	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-identical	16	3199360	pfp:10:20	ok	0.08	142278656	True		parse 160510 phrases, 10026 distinct, dictionary 312462 characters	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-identical	16	3199360	pfp:10:50	ok	0.07	143032320	True		parse 65305 phrases, 4108 distinct, dictionary 250683 characters	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-identical	16	3199360	pfp:10:200	ok	0.07	134512640	True		parse 16563 phrases, 1066 distinct, dictionary 236599 characters	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-identical	16	3199360	pfp:10:400	ok	0.06	128614400	True		parse 8418 phrases, 558 distinct, dictionary 245159 characters	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-full 1%	4	37134740	pfp:10:20	ok	5.93	1204928512	True		parse 1849991 phrases, 850358 distinct, dictionary 31436194 characters	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	4	37134740	pfp:10:50	ok	5.69	1278935040	True		parse 742409 phrases, 451277 distinct, dictionary 34015592 characters	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	4	37134740	pfp:10:200	ok	5.11	1415593984	True		parse 183975 phrases, 153435 distinct, dictionary 37411224 characters	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	4	37134740	pfp:10:400	ok	4.75	1429946368	True		parse 93795 phrases, 84853 distinct, dictionary 37606966 characters	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	16	148537320	pfp:10:20	ok	13.88	1496367104	True		parse 7433355 phrases, 1244067 distinct, dictionary 49061597 characters	1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 1%	16	148537320	pfp:10:50	ok	15.15	2279063552	True		parse 2973401 phrases, 769395 distinct, dictionary 65698079 characters	1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 1%	16	148537320	pfp:10:200	ok	18.62	2371829760	True		parse 754905 phrases, 365675 distinct, dictionary 103942596 characters	1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 1%	16	148537320	pfp:10:400	ok	19.09	2524348416	True		parse 378996 phrases, 232070 distinct, dictionary 120453130 characters	1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 0.1%	16	148532970	sais32	ok	10.31	2360803328	True			1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-full 0.1%	16	148532970	sais	ok	13.45	3239100416	True			1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-full 0.1%	16	148532970	sais_compact	ok	9.97	2378596352	True			1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-full 0.1%	16	148532970	bucket_sort	ok	207.71	1944977408	True			10	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-full 0.1%	16	148532970	pfp	ok	7.12	1570783232	True		parse 1493271 phrases, 157120 distinct, dictionary 23229159 characters	1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-full 0.1%	16	148532970	pfp:10:20	ok	6.88	1516896256	True		parse 7434201 phrases, 518667 distinct, dictionary 17833967 characters	1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-full 0.1%	16	148532970	pfp:10:50	ok	6.69	1382809600	True		parse 2971711 phrases, 251638 distinct, dictionary 18600140 characters	1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-full 0.1%	16	148532970	pfp:10:200	ok	8.36	1614233600	True		parse 754878 phrases, 106870 distinct, dictionary 32598790 characters	1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-full 0.1%	16	148532970	pfp:10:400	ok	10.61	1752252416	True		parse 378295 phrases, 77465 distinct, dictionary 48307707 characters	1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-unrelated	16	3200032	dc3	ok	0.17	195248128	True			1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-unrelated	16	3200032	insertion	ok	0.91	130154496	True			1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
-0.1%	16	3199948	dc3	ok	0.21	212238336	True			1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-0.1%	16	3199948	insertion	ok	0.90	131022848	True			1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
-1%	16	3198558	dc3	ok	0.21	208338944	True			1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-1%	16	3198558	insertion	ok	0.90	133447680	True			1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
-identical	16	3199360	dc3	ok	0.16	208617472	True			1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-identical	16	3199360	insertion	ok	0.89	131579904	True			1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
-full 1%	4	37134740	dc3	ok	5.50	1090863104	True			1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	4	37134740	insertion	ok	13.81	487702528	True			1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
-full 1%	16	148537320	dc3	ok	26.91	2843574272	True			1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 1%	16	148537320	insertion	ok	69.03	1296531456	True			1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
-full 0.1%	16	148532970	dc3	ok	26.64	2676998144	True			1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
-full 0.1%	16	148532970	insertion	ok	68.53	1303773184	True			1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
+collection	genomes	symbols	builder	status	seconds	peak_rss_bytes	same_as_sais	threads	host	sha256
+unrelated	16	3200032	sais	ok	0.14	179535872	True	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
+unrelated	16	3200032	prefix_doubling	ok	0.51	273580032	True	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
+0.1%	16	3199948	sais	ok	0.09	180600832	True	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
+0.1%	16	3199948	prefix_doubling	ok	2.86	260128768	True	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
+1%	16	3198558	sais	ok	0.11	179929088	True	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
+1%	16	3198558	prefix_doubling	ok	2.72	262963200	True	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
+identical	16	3199360	sais	ok	0.1	179077120	True	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
+identical	16	3199360	prefix_doubling	ok	3.45	255049728	True	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
+full 1%	4	37134740	sais	ok	3.31	812187648	True	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
+full 1%	4	37134740	prefix_doubling	ok	36.09	1818886144	True	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
+full 1%	16	148537320	sais	ok	11.41	2678145024	True	1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
+full 0.1%	16	148532970	sais	ok	10.31	2360803328	True	1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
+unrelated	16	3200032	insertion	ok	0.91	130154496	True	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
+0.1%	16	3199948	insertion	ok	0.9	131022848	True	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
+1%	16	3198558	insertion	ok	0.9	133447680	True	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
+identical	16	3199360	insertion	ok	0.89	131579904	True	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
+full 1%	4	37134740	insertion	ok	13.81	487702528	True	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
+full 1%	16	148537320	insertion	ok	69.03	1296531456	True	1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
+full 0.1%	16	148532970	insertion	ok	68.53	1303773184	True	1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a

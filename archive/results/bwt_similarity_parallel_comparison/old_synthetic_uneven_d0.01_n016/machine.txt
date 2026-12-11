@@ -1,6 +1,0 @@
-host	compGen
-processor	x86_64
-cores	32
-collection	data/synthetic/uneven_d0.01
-genomes	16
-characters	74268145

@@ -1,27 +1,24 @@
 """Prefix doubling: sort suffixes by their first 1, 2, 4, 8, ... characters.
 
-The first builder of the project, and the simplest. Round 0 ranks every
-suffix by as many leading characters as fit in one 64-bit key. Each later
-round sorts the pairs (rank of the suffix, rank of the suffix k characters
-further on), which orders the suffixes by twice as many characters as the
-round before. It stops when every suffix has a rank of its own.
+This was our first builder and it is the simplest. Round 0 ranks every suffix
+by as many leading characters as fit in one 64-bit key. Each later round
+sorts the pairs (rank of the suffix, rank of the suffix k characters further
+on), which orders the suffixes by twice as many characters as the round
+before. It stops when every suffix has a rank of its own.
 
-Each round is one sort of the whole array, done by numpy, and the number of
-rounds is the logarithm of the longest stretch two suffixes share: more
-rounds, and so more time, the more similar the genomes are.
+Each round is one numpy sort of the whole array. The number of rounds is the
+logarithm of the longest stretch two suffixes share, so the more similar the
+genomes are, the more rounds and the more time it takes.
 
 The text and the two output arrays are described in pangenome.bwt.text.
 """
 
-from __future__ import annotations
-
 import numpy as np
 
-from ..text import encode, genome_of
+from ..text import LIMIT, bwt_from_suffix_array
 
 
-
-def suffix_ranks(sym: np.ndarray, doc: np.ndarray) -> np.ndarray:
+def suffix_ranks(sym, doc):
     """Rank of every suffix (the inverse suffix array), by prefix doubling.
 
     Round 0 ranks suffixes by their first w characters at once (as many as fit
@@ -29,7 +26,7 @@ def suffix_ranks(sym: np.ndarray, doc: np.ndarray) -> np.ndarray:
     """
     n = len(sym)
     d = int(doc.max()) + 1
-    # sort codes: 0 = past the end, 1..d = terminator of genome 0..d-1, then A, C, G, T
+    # sort codes: 0 = past the end, 1..d = terminator of sequence 0..d-1, then A, C, G, T
     code = np.where(sym == 0, doc.astype(np.int64) + 1, sym.astype(np.int64) + d).astype(np.uint64)
     base = d + 5
     w = 1
@@ -57,14 +54,15 @@ def suffix_ranks(sym: np.ndarray, doc: np.ndarray) -> np.ndarray:
     return rank
 
 
-
-def build_bwt(genomes: list[str], both_strands: bool = False) -> tuple[np.ndarray, np.ndarray]:
-    """Return (bwt, doc) for the collection; see the module docstring."""
-    sym, doc = encode(genomes, both_strands)
+def suffix_array_prefix_doubling(sym, doc):
+    """Suffix array of the collection text (see pangenome.bwt.text)."""
     rank = suffix_ranks(sym, doc)
-    sa = np.empty(len(sym), dtype=np.int64)
-    sa[rank] = np.arange(len(sym), dtype=np.int64)
-    del rank
-    # The character before position 0 wraps to the last terminator, and the
-    # character before any other genome start is a terminator too: both are '$'.
-    return sym[sa - 1], genome_of(doc[sa], both_strands)
+    width = np.int32 if len(sym) <= LIMIT else np.int64
+    sa = np.empty(len(sym), dtype=width)
+    sa[rank] = np.arange(len(sym), dtype=width)
+    return sa
+
+
+def bwt_prefix_doubling(text):
+    """The BWT of the collection (a text.Bwt), read off the suffix array."""
+    return bwt_from_suffix_array(text, suffix_array_prefix_doubling(text.sym, text.sequence))

@@ -1,0 +1,605 @@
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{8pt}
+\frenchspacing
+
+% Text that waits for the real-data experiment (experiments/real_genomes.py) or for the authors.
+\newcommand{\pending}[1]{\textcolor{red}{[#1]}}
+
+\title{\vspace{-1.5em}Two Indexes for a Bacterial Pangenome:\\ a BWT Index and a Colored de Bruijn Graph\\
+for Read Assignment and Genome Similarity}
+\author{Brady Bock \and Bob Dong}
+\date{EN.601.447 Computational Genomics: Sequences, Fall 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1.5em}
+
+\begin{abstract}
+\noindent A pangenome index holds many genomes of one species at once, so that a read can be compared with all
+of them instead of with one reference. We built two such indexes ourselves in Python with numba, a string index
+(a Burrows--Wheeler transform of all genomes with a document array) and a graph index (a colored de Bruijn
+graph), and asked each the same two questions: which genomes does a read belong to, and which genomes are
+most similar to each other? On collections of 16 \emph{E.~coli}-derived genomes simulated with a known history,
+both indexes rank pairs of genomes almost perfectly (rank correlation with the true distance above 0.99 at 1\%
+divergence), and both assign an error-free read to exactly the right set of genomes in at least 99\% of cases.
+They differ where the data gets harder. At 30\% divergence, where two thirds of the genome pairs share no
+31-mer, the BWT still ranks the pairs (correlation 0.97 against 0.77 for the graph), and it loses less accuracy
+to sequencing errors: on genomes at 1\% divergence, 91\% against 86\% of reads with 1\% errors are assigned to
+the exact set. Reads of a genome left out of the index go mostly to its nearest relative, with either index.
+The graph needs no suffix sorting and is by far the simpler of the two to write, but ours, kept as a hash
+table of $k$-mers with their genomes and edges, takes twelve times longer to build than the BWT and holds about
+8~GB for 16 genomes where the string index holds 177~MB. On the string side we implemented three BWT construction algorithms and a run-length encoded
+index; for 16 genomes it is 177~MB, of which 149~MB is the document array, and a comparison with ropebwt3
+shows what remains. On 50 real \emph{E.~coli} chromosomes the two similarity measures agree with each other and
+with the alignment-based identity of skani (rank correlations of 0.98), and read assignment behaves as it does
+on the simulated genomes.
+\end{abstract}
+
+\section{Introduction}
+Genomic analyses usually compare a sequenced sample with one reference genome of its species. A single
+reference does not represent the diversity of a species, and what it lacks cannot be found by mapping to it;
+this \emph{reference bias} lowers alignment accuracy and carries into downstream results~\cite{bingol26}. It
+is strongest in species with high diversity such as bacteria, where the genes shared by all strains (the
+core genome) are accompanied by a large set of genes present in only some (the accessory
+genome)~\cite{naithani23}. Among the 50 \emph{E.~coli} chromosomes of Section~\ref{sec:real}, on average 16\%
+of one genome does not align to another, and up to 32\%.
+
+The remedy is a \emph{pangenome}: a collection of genomes of one species analyzed together or used as the
+reference~\cite{guo25}. It has become practical because sequencing has kept improving in accuracy, throughput
+and cost, and because long reads now give reference-quality assemblies of many individuals of one
+species~\cite{bingol26,naithani23}. The human pangenome reference draft holds 47 individuals, and
+\emph{E.~coli} graphs have been built from 1{,}485 assemblies~\cite{bingol26}; when we sampled our real data,
+RefSeq held 5{,}511 complete \emph{E.~coli} genomes. Such a collection is large but highly redundant, since
+most sequence is shared, so the index is where the difficulty lies: it should grow with what is new in each
+genome and not with the total length.
+
+There are two broad ways to represent the collection~\cite{bingol26}. The simplest keeps it as a set of
+linear genomes, which stores the shared sequence many times over and therefore depends on a compressed
+full-text index, usually the Burrows--Wheeler transform (BWT) with the FM-index~\cite{bw94,fm00}. The other
+is a graph in which shared sequence appears once. Of the graph forms we take the de Bruijn graph, built
+from $k$-mers, with a ``color'' on each $k$-mer recording which genomes contain it~\cite{iqbal12}; unlike a
+variation graph it needs no genome chosen as backbone. Each representation is usually presented with its own
+tools and its own evaluation; we wanted the same data and the same questions for both.
+
+Our goal was to understand both from the inside by implementing them ourselves, and then to compare them on
+the same data and the same two queries:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item \textbf{Read assignment.} Given a read, which genomes of the collection contain a substring most similar
+to it? In a pangenome the honest answer is a \emph{set} of genomes, because most reads occur in several.
+\item \textbf{Genome similarity.} Which genomes of the collection are most similar to each other?
+\end{enumerate}
+We chose to build everything in Python with numpy and numba rather than to call existing tools, because the
+point was to learn where the cost and the accuracy of each structure come from. Where we compare alternatives
+(three BWT builders, two versions of the string index), all of them remain in the code and
+can be run and measured side by side; Section~\ref{sec:build} follows the string index through the steps
+that led from one to the next. We tested on simulated genomes, where the truth is known, and then on
+50 real \emph{E.~coli} chromosomes.
+
+Overall we conclude that for closely related genomes the two indexes answer the similarity question equally
+well and assign error-free reads almost equally well. They separate as the data gets harder: the BWT is more
+robust to divergence and to read errors because it is not tied to one match length, and already at 1\% read
+errors it assigns 3 to 5 points more reads to the exact set. The graph is fixed to matches of $k$ bases. It needs no
+suffix sorting, which is most of the difficulty on the string side, but as a hash table of strings it is
+the more expensive of the two to build and to hold. We also find that in a document-reporting
+FM-index for a pangenome the document array, not the BWT, is what takes the space: 84\% of our index.
+
+\section{Prior work}
+\textbf{String indexes.} Manber and Myers introduced the suffix array and its construction by prefix
+doubling~\cite{mm93}. Linear-time construction followed: the difference cover algorithm DC3 of
+K\"arkk\"ainen and Sanders~\cite{ks03}, and induced sorting, SA-IS, by Nong, Zhang and Chan~\cite{nzc11}, which
+is the basis of most practical builders. Burrows and Wheeler's transform~\cite{bw94} is a permutation of the
+text that can be read off the suffix array, and Ferragina and Manzini showed that with rank tables it
+supports backward search for any pattern~\cite{fm00}. For collections of similar genomes the key quantity is
+$r$, the number of runs of equal characters in the BWT: M\"akinen et al.\ showed that $r$ grows with the
+number of differences between the genomes, not with their total length~\cite{mnsv10}, and Gagie, Navarro and
+Prezza's r-index supports full search in space proportional to $r$~\cite{gnp20}. Building the BWT of a large
+collection without a full suffix array is its own line of work: BCR inserts one character of every sequence
+per round~\cite{bcr13}, the ropebwt family stores the growing BWT in a B+ tree of run-length
+blocks~\cite{li14,li24}, and prefix-free parsing sorts the phrases of a parse that shrinks with
+repetition~\cite{pfp19}. We used ropebwt3~\cite{li24} as the reference implementation to check and time
+ours.
+
+\textbf{Graph indexes.} Iqbal et al.\ introduced the colored de Bruijn graph in Cortex, where each $k$-mer
+carries the set of samples it occurs in~\cite{iqbal12}. Bowe et al.\ gave a succinct BWT-like representation
+of a de Bruijn graph~\cite{boss12}, later generalized by Gagie, Manzini and Sir\'en to Wheeler
+graphs~\cite{gms17}, and VARI added compressed colors to it~\cite{vari17}. Comparing two genomes by the share
+of $k$-mers they have in common, the Jaccard index, is the idea behind Mash~\cite{mash16}; in a colored graph
+that number can be read off the colors for every pair at once.
+
+\textbf{Pangenome indexing in practice.} Guo, He and Huo divide pangenome indexes for read alignment into
+BWT and FM-index based indexes of a graph (GCSA, vg, HISAT2, Giraffe), $k$-mer and hash based graph methods
+(GraphAligner, minigraph), and linear representations that encode variants into one reference string, and
+build the third kind~\cite{guo25}. Bing\"ol et al.\ benchmark three de Bruijn graph read mappers on graphs of
+up to 1{,}485 \emph{E.~coli} assemblies and find that the tools parallelize over reads but not over the
+growing graph, whose size and complexity raise cache misses and limit scaling~\cite{bingol26}. Neither
+compares an index of the plain genome collection and a graph index on the same queries with known ground
+truth, which is the gap this project looks at on a small scale.
+
+\section{Methods and software}
+All code is Python~3.12 with numpy, and numba for the inner loops. It is organized as two packages whose
+index classes have the same methods, \texttt{pangenome/bwt} and \texttt{pangenome/debruijn}, a shared scoring module, and
+one script per experiment. A suite of 77 tests checks every variant against a brute-force answer or against
+the variant before it.
+
+\subsection{Data}
+\textbf{Simulated genomes.} We first wrote our own simulator: it copied the \emph{E.~coli} K-12 MG1655
+chromosome and applied random substitutions and short indels independently to each copy, logging every
+variant. It served for the midpoint, but it has two flaws. Every pair of genomes ends up at the same expected
+distance (a star phylogeny), so there is almost nothing to rank, and its mutations follow no substitution
+model. We replaced it with ALF~\cite{alf12}, which evolves a root genome along a random species tree with a
+substitution model (HKY, transitions twice as fast as transversions) and indels, and writes the true alignments. Each collection has 16 genomes evolved
+from K-12, at a root-to-leaf divergence of 0.1\% or 1\%, in a small version (the first 100~kb) and a full
+version (4.6~Mb). The true distance of a pair is the share of alignment columns in which the two genomes
+differ, gaps included. We kept ALF's output untouched and changed our loaders instead, so a collection can
+always be regenerated byte for byte.
+
+\textbf{Reads} are 150 bases, drawn uniformly from either strand, with substitution errors at 0\%, 1\%, 2\% or
+5\% per base. The true set of a read is every genome that contains its error-free original on either strand,
+found by exact search. We considered replacing this sampler with ART, which models Illumina quality profiles
+and indel errors, and confirmed that it runs on our data; we did not integrate it, so indel errors are
+untested.
+
+\textbf{Real genomes.} We drew 50 assemblies at random from the 5{,}511 complete \emph{E.~coli} genomes in
+RefSeq and kept the chromosome of each, dropping plasmids. Every chromosome was reverse-complemented if
+needed and rotated to start at \emph{dnaA}, so that all 50 have the same strand and start; they are 4.2 to
+5.7~Mb long, 248~Mb in total. There is no true history for real genomes, so the reference for similarity is
+skani~\cite{skani23}, which aligns each pair and reports the identity of the aligned sequence and the share
+of each genome that aligns. From these we take two reference distances: 100 minus the identity, and the share
+that does not align. skani is itself an estimate, so agreement with it is agreement between methods.
+
+\subsection{The string index}
+\textbf{Structure.} All genomes and their reverse complements are concatenated, each with its own terminator,
+and the BWT of that text is built. Next to it we keep a \emph{document array}: for each BWT row, the genome
+its suffix starts in. Backward search with rank tables gives the range of rows whose suffixes start with a
+pattern, and the document array over that range gives the genomes. We decided early not to store the suffix
+array or any text positions. Both questions ask \emph{which genome}, not \emph{where}, and dropping positions
+removes the largest part of a classical FM-index.
+
+\textbf{Read assignment.} A read is matched from its right end by backward search for as long as the range
+stays non-empty. When the match can no longer be extended, the matched piece, if it is at least 20 bases long,
+gives its length as a vote to every genome in its range, and matching restarts at the next base. The read is
+assigned to the genomes with the most votes, ties included. There is no alignment step: a read with errors
+is assigned by the exact pieces between its errors.
+
+\textbf{Genome similarity.} We use the run count as a distance. If two genomes are similar, the BWT of the pair
+has few more runs than the BWT of either alone. With $r(X)$ the number of runs in the BWT of $X$ with its
+reverse complement, we define
+\[ d(A,B) = \frac{r(A,B) - \max(r(A), r(B))}{\min(r(A), r(B))}, \]
+which is 0 for identical genomes and about 1 for unrelated ones. The obvious way to compute it builds one BWT
+per pair. Our \emph{sweep} method instead builds the BWT of the whole collection once: the BWT of a pair is
+the collection's BWT restricted to the rows of those two genomes, so one pass over the rows with the document
+array counts the runs of every pair at the same time. Both methods give identical numbers, and either can be spread
+over several processes.
+
+\textbf{Construction.} The code has three builders, all producing the same BWT and document array (checked
+by hash). \emph{Prefix doubling}~\cite{mm93} sorts the suffixes by their first 1, 2, 4, \dots\ characters.
+\emph{SA-IS}~\cite{nzc11} sorts a sample of the suffixes recursively and induces the order of the rest in
+linear time; it is the default. \emph{Insertion} adds one genome at a time to a BWT kept in a tree of blocks, the approach of BCR and
+ropebwt~\cite{bcr13,li14}; it never holds a suffix array.
+
+\textbf{Index.} What is kept after construction is the BWT with a rank structure and the document array, in
+two versions: the \emph{baseline}, with the BWT at one byte per character and rank checkpoints, and a
+\emph{run-length} encoded BWT with a block table for rank. Both return identical assignments, every array is
+as narrow as the collection allows, and either version can be saved to a file and loaded again.
+Section~\ref{sec:build} gives the order in which these came about and what each one bought.
+
+\textbf{Things we considered and dropped.} The proposal planned a plain suffix-array index with binary search;
+we dropped it once the two queries were fixed, since neither needs positions. For parallelism we looked at
+OpenMP through numba's threading layer and at joblib, and stayed with the standard multiprocessing module:
+the parallel work is one BWT per task, and passing each task only its own two genomes turned out both simpler
+and faster than sharing the collection with every worker.
+
+\subsection{The graph index}
+\textbf{Structure.} The nodes of the colored de Bruijn graph are the $k$-mers of the genomes, each with its
+color, the set of genomes that contain it; we use $k = 31$. Two $k$-mers are joined by an edge when they are
+next to each other in some genome, that is, when they are the two ends of a $(k+1)$-mer of that genome.
+Overlapping in $k-1$ bases is not enough. To index both strands, as the string index does, the graph is
+built from every genome and its reverse complement, and a $k$-mer and its reverse complement are merged
+into one node, named by the smaller of the two (its canonical form). Merging the strands also merges the
+two directions of an edge, so each node keeps the set of nodes next to it on either side. A window that
+contains a character other than A, C, G, T gives no node and no edge.
+
+The graph is stored as just described, in two hash tables (Python dictionaries) from $k$-mer strings to
+sets of genomes and to sets of neighbors, so a lookup is one hash of a $k$-mer and $k$ can be any length.
+The two queries below read only the nodes and colors; the edges describe the graph (how many nodes branch,
+Section~\ref{sec:graphbuild}) and would be needed to follow a read along a path.
+
+\textbf{Read assignment.} Each $k$-mer of a read is looked up, and every genome in its color set gets a vote.
+The read is assigned to the genomes with the most votes, ties included.
+
+\textbf{Genome similarity.} For each pair the colors give the number of shared and of total distinct $k$-mers;
+the distance is one minus their ratio, the Jaccard distance~\cite{mash16}. One pass over the distinct color
+sets yields all pairs.
+
+\textbf{Things we considered and dropped.} The proposal planned a succinct Wheeler-graph form of the
+graph~\cite{gms17,boss12} and a measurement of matches that follow a path in the graph but occur in no genome.
+We did not build the Wheeler form: it compresses the graph but does not change the answers to either query,
+and the colors, which do, were a stretch goal that became the main structure. Assigning a read by walking it as
+a path through the graph, which could bridge sequencing errors, is designed but not implemented.
+
+\subsection{Expected costs}\label{sec:cost}
+Table~\ref{tab:cost} gives the time and space of each part as implemented. We write $n$ for the number of
+characters indexed (both strands of all genomes), $d$ for the number of genomes, $m$ for the length of a
+read, $r$ for the number of runs in the BWT and $K$ for the number of distinct $k$-mers. The last two are
+the quantities that grow with what is new in each genome and not with $n$.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Time & Space \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{BWT construction}} \\
+Prefix doubling & $O(n \log n \log \ell)$ & $O(n)$ words \\
+SA-IS & $O(n)$ & $O(n)$ words \\
+Insertion & $O(n(\log n + B))$ & $O(n)$ bytes \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{String index}} \\
+Baseline & rank $O(1)$ & BWT $n$ bytes, checkpoints $n/4$, documents $n$ \\
+Run-length & rank $O(1)$ & BWT $O(r)$, documents $n$ \\
+Assign a read & $O(m + \mathit{occ})$ & \\
+Similarity, sweep & one construction, then $O(nd)$ & $O(n)$ \\
+Similarity, pairwise & $O(d^2)$ constructions of $2n/d$ & $O(n/d)$ \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Graph index}} \\
+Build & $O(nk)$ expected & $O(Kk)$, as Python objects \\
+Assign a read & $O(mk)$ expected & \\
+Similarity & $O(K + Cd^2)$ & $O(d^2)$ \\
+\bottomrule
+\end{tabular}
+\caption{Time and space of each part. $\ell$: longest substring that occurs twice. $B$: block size of the
+dynamic BWT. $\mathit{occ}$: occurrences of the matched pieces of the read. $C$: number of
+distinct color sets. Rank is constant because a checkpoint or block is at most 64 or 256 rows away.}
+\label{tab:cost}
+\end{table}
+
+Three things in the table anticipate the results. First, only prefix doubling carries a term for the
+repetition in the text: $\ell$ is a few tens of characters for unrelated genomes and thousands between two
+strains, which is why we replaced it (Section~\ref{sec:build}). Second, run-length encoding takes the BWT from $n$ to
+$O(r)$ but leaves the document array at one entry per row, so the string index stays linear in $n$ however
+similar the genomes are; the graph has no such term, because a $k$-mer shared by every genome is stored
+once. Third, the two ways to compute the BWT distance have the same order of time with a linear builder,
+$O(nd)$ either way, so the difference between them is in the constant and in the memory: the sweep does a
+few comparisons per row and genome where the pairwise method sorts suffixes, but it must hold the whole
+collection at once. For reads, neither index depends on $n$ except through $\mathit{occ}$,
+so assignment time should grow slowly as genomes are added; on real genomes 5{,}000 reads take 0.1
+to 0.3~s with the BWT, from 2 genomes to 16.
+
+\section{Results}
+All timings are single runs on a 10-core laptop with 16~GB of memory, so sizes and accuracies are exact and
+times are indicative.
+
+\subsection{Genome similarity}
+On the standard collections both measures rank pairs almost perfectly, so we made the problem harder: 16
+genomes of 200~kb simulated at divergences from 0.01\% to 50\%, three seeds each, and each measure scored by its
+Spearman rank correlation with the true distance over the 120 pairs (Table~\ref{tab:stress}).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Root-to-leaf divergence & 0.01\% & 0.1\% & 1\% & 3\% & 10\% & 20\% & 30\% & 50\% \\
+\midrule
+BWT run-count distance & 0.960 & 0.991 & 0.998 & 0.999 & 0.998 & 0.993 & 0.966 & 0.650 \\
+de Bruijn graph, $k=31$ & 0.968 & 0.990 & 0.998 & 0.999 & 0.995 & 0.948 & 0.770 & 0.479 \\
+\midrule
+Pairs at the limit, BWT & 0 & 0 & 0 & 0 & 0 & 0 & 4 & 40 \\
+Pairs at the limit, graph & 0 & 0 & 0 & 0 & 0 & 17 & 80 & 109 \\
+\bottomrule
+\end{tabular}
+\caption{Rank correlation of each similarity measure with the true distance (mean of three seeds), and the
+number of the 120 pairs that the measure can no longer tell from unrelated genomes: a BWT distance of 1 or
+more, or no shared $k$-mer.}
+\label{tab:stress}
+\end{table}
+
+Between 0.1\% and 10\% the two are indistinguishable. At the low end both drop slightly, because pairs differ
+by only a handful of mutations and many true distances are nearly tied. At the high end the graph fails
+first: at 30\% divergence two thirds of the pairs share no 31-mer at all, while the BWT still orders them,
+because a run can be saved by a shared match of any length. The choice of $k$ matters little in the useful
+range: on the 100~kb collections the correlation is stable from $k=11$ to $k=63$ (0.994 to 0.996 at 1\%
+divergence) and only $k=7$, where almost every $k$-mer occurs by chance, is clearly worse (0.791). Indexing
+both strands instead of the forward strand alone changed no score in the third decimal on simulated genomes,
+which have no inversions.
+
+\textbf{Size.} The run count and the number of distinct $k$-mers measure the same thing, the amount of new
+sequence. Adding 15 genomes at 0.1\% divergence to the first one grows the graph from 99{,}910 to 122{,}318
+$k$-mers and the BWT from 143{,}717 to 156{,}542 runs, while the text grows 16-fold. For 16 unrelated random
+sequences both grow 16-fold.
+
+\textbf{Cost.} For the BWT distance the sweep replaces $O(d^2)$ constructions by one: for 32 genomes of 100~kb
+it takes 6.4~s against 71.6~s for one BWT per pair with the same builder, and 0.9~s with SA-IS, about the same
+as the graph (1.1~s). The sweep uses memory in proportion to the whole collection, the pairwise method only
+for two genomes at a time, so the pairwise method remains the one that fits when the collection does not. The
+pass over the rows is 5\% of the sweep's time, so running it on several cores gains almost nothing (2.74~s to
+2.63~s), whereas the pairwise method scales to 4.2 times faster on 8 cores.
+
+\subsection{Read assignment}
+Figure~\ref{fig:reads} and Table~\ref{tab:reads} compare the two indexes on the same reads from 16 full-size
+genomes.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llrrrr}
+\toprule
+ & & \multicolumn{2}{c}{Exact set} & \multicolumn{2}{c}{Source found} \\
+Collection & Read errors & BWT & Graph & BWT & Graph \\
+\midrule
+0.1\% divergence & 0\% & 100.0\% & 99.5\% & 100.0\% & 100.0\% \\
+ & 1\% & 94.8\% & 92.1\% & 99.7\% & 99.7\% \\
+ & 2\% & 88.7\% & 83.8\% & 99.3\% & 99.1\% \\
+ & 5\% & 66.9\% & 57.3\% & 97.7\% & 89.3\% \\
+\midrule
+1\% divergence & 0\% & 100.0\% & 99.0\% & 100.0\% & 100.0\% \\
+ & 1\% & 90.6\% & 86.1\% & 98.9\% & 98.9\% \\
+ & 2\% & 79.3\% & 71.0\% & 97.9\% & 97.5\% \\
+ & 5\% & 45.6\% & 36.5\% & 94.6\% & 87.3\% \\
+\bottomrule
+\end{tabular}
+\caption{Read assignment on 16 genomes of 4.6~Mb, 5{,}000 reads of 150 bases per row. Exact set: the assigned
+set of genomes equals the true set. Source found: the assigned set includes the genome the read was drawn
+from.}
+\label{tab:reads}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures_and_tables/figure_read_assignment.png}
+\caption{Read assignment by both indexes as read errors increase.}
+\label{fig:reads}
+\end{figure}
+
+Without errors the BWT is exact by construction: a genome that contains the whole read matches all 150
+bases, and no other genome can. The graph misses 0.5\% to 1\% of reads. We have not traced these, but the
+likely cause is the one the proposal set out to measure: a genome that contains every 31-mer of the read
+without containing the read as one piece. With errors, both methods still find the source genome but
+increasingly get the set wrong. An error removes evidence from all true genomes equally, so the source stays
+among the winners, but the ties between true genomes break unevenly. The graph degrades faster because one
+substitution destroys up to 31 $k$-mers, while the BWT uses every intact piece of 20 bases or more; at 5\% errors
+9\% to 10\% of reads have no $k$-mer in the graph at all, against 1\% with no usable piece in the BWT. Higher
+divergence makes the exact set harder for both, since the genomes differ at more positions and an error is
+more likely to hide a difference that separates them.
+
+\textbf{A genome that is not in the index.} A new strain is never in the index, so we left each of the 16
+genomes out in turn and assigned 2{,}000 of its reads to the other 15. At full size the genome that receives
+the largest share of reads is a true nearest relative of the one left out for 14 of 16 genomes, with either
+index and at either divergence, and the read shares follow the true distances with a mean rank correlation of
+0.74 to 0.79. The two indexes are indistinguishable here, and 1\% read errors change little. This connects
+the two questions: read assignment to a pangenome recovers genome similarity for a genome the index has never
+seen.
+
+\subsection{Building the string index}\label{sec:build}
+The string index was built in steps, each a response to what the one before could not do. The first three
+concern construction (Table~\ref{tab:build}), the last three what is kept (Table~\ref{tab:steps}).
+
+\textbf{1. Prefix doubling} was the first builder because it is the simplest. Its cost depends on how long
+suffixes stay equal, so it is five to seven times slower on similar genomes than on unrelated ones, and
+similar genomes are the whole point of a pangenome. At full size it does not fit in memory.
+
+\textbf{2. SA-IS} removed that dependence: its time is the same for unrelated, similar and identical
+genomes, and 16 full genomes take 11~s. It became the default, and every index in this report is built with
+it. What it left open is memory, 2.7~GB for 149 million characters, since it holds the whole suffix array.
+
+\textbf{3. Insertion} addresses the memory. It never holds a suffix array and peaks at 1.3~GB, half of
+SA-IS, at six times the build time.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{16 genomes of 100~kb, seconds} & \multicolumn{3}{c}{16 genomes of 4.6~Mb} \\
+Builder & unrelated & 1\% & identical & 1\%, s & 0.1\%, s & peak GB (1\%) \\
+\midrule
+Prefix doubling & 0.51 & 2.72 & 3.45 & -- & -- & -- \\
+SA-IS & 0.14 & 0.11 & 0.10 & 11.4 & 10.3 & 2.7 \\
+Insertion & 0.91 & 0.90 & 0.89 & 69.0 & 68.5 & 1.3 \\
+\bottomrule
+\end{tabular}
+\caption{BWT construction, both strands indexed, in the order the builders were written. Every builder
+produced the same BWT. Prefix doubling at full size needs more memory than the laptop has.}
+\label{tab:build}
+\end{table}
+
+Five more builders were written, measured and removed from the code. Prefix-free parsing~\cite{pfp19},
+which sorts the phrases of a parse of the text and never its suffixes, was the only one that got cheaper as
+genomes got more similar: faster than SA-IS at 0.1\% divergence (7.1~s against 10.3~s) and slower at 1\%
+(18.3~s against 11.4~s). It is the one we removed without a result against it. DC3~\cite{ks03}, the other classical
+linear-time algorithm, gave the same BWT as SA-IS in more than twice the time. A merge of per-genome BWTs and
+a parallel sort of suffixes by direct comparison both pay for every character that two neighbouring
+suffixes share, which between two strains is thousands: the merge took over five minutes where SA-IS took
+eleven seconds. An SA-IS with a one-byte text saved about 10\% of peak memory where we had estimated 40\%,
+because the peak had moved to another phase.
+
+\textbf{4. Narrow integers.} With construction fast enough, the problem became the size of what is kept. The
+first index used 64-bit integers throughout and was 1.43~GB, of which 1.19~GB was the document array:
+eight bytes per row to name one of 16 genomes. Choosing for every array the narrowest type that fits took
+the index to 343~MB and, since SA-IS then also sorts 32-bit positions, the build from 15.2~s to 11.1~s. This
+is no longer a separate version: the code always picks the width.
+
+\textbf{5. Run-length encoding.} The BWT of similar genomes is mostly runs, 13.3 million for 149 million
+characters. Storing runs with a block table for rank brings the BWT and its rank structure to 28~MB and
+the index to 177~MB, and search gets faster, not slower.
+
+\textbf{6. What remains.} The 28~MB BWT is close to ropebwt3's 22~MB file for the same BWT. But 149~MB of the
+177~MB is the document array, which changes value at 147 of 148.5 million rows and so does not run-length
+compress at all. That, and not the BWT, is what a document-reporting index for a pangenome has to solve.
+ropebwt3 also builds the BWT 3.3 times faster in a quarter of the memory; its file holds no genome labels,
+so its search finds matches but not their genomes without an additional sampled suffix array.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lrrrr}
+\toprule
+Index version & Build, s & Build peak, GB & Index size, MB & 5{,}000 reads, s \\
+\midrule
+First version, 64-bit integers & 15.2 & 3.3 & 1{,}430 & 0.11 \\
+Baseline (load 0.05~s) & 11.1 & 2.6 & 343 & 0.10 \\
+Run-length BWT (load 0.02~s) & 11.2 & 3.0 & 177 & 0.07 \\
+\midrule
+ropebwt3 (BWT only) & 3.4 & 0.8 & 22 & 0.14 \\
+\bottomrule
+\end{tabular}
+\caption{The string index through steps 4 and 5, on 16 genomes of 4.6~Mb at 1\% divergence, both strands
+(149 million characters, 13.3 million runs). The first version was measured before it was removed from the
+code. ropebwt3's search time includes loading its index.}
+\label{tab:steps}
+\end{table}
+
+\subsection{Building the graph index}\label{sec:graphbuild}
+The graph of similar genomes is mostly unbranched paths. On the 100~kb collections at $k = 31$, 1{,}433 of
+122{,}318 nodes (1.2\%) have more than two neighbors at 0.1\% divergence, and 11{,}166 of 296{,}587 (3.8\%)
+at 1\%: every difference between two genomes opens a branch and closes it again $k$ bases later. The 16 full
+genomes at 1\% divergence give the same share, 517{,}601 of 13.6 million nodes (3.8\%).
+
+The graph takes 139~s to build for 16 full genomes (13.6 million nodes), and assigns 10{,}000
+reads in about 2~s. A node costs about 570 bytes (measured with Python's allocation tracing on two genomes),
+which comes to about 8~GB for these 16 genomes; the operating system compresses part of that, so the peak
+resident memory we first read, 4.1~GB, understates it. Compared with the string index on the same 16
+genomes (11~s to build, 177~MB) that is twelve times the build time and some forty times the memory. The
+cost is not in the method, which needs no suffix sorting at all and visits each $k$-mer once, but in the
+representation: every node is a Python string of 31 characters with two sets attached, where the $k$-mer
+itself would fit in 8 bytes. The experiments in this report were run with an earlier version of the graph
+that did pack $k$-mers into a sorted array of integers; it gave the same nodes and colors, so the same
+answers (a test compared the two), and built in about 5~s. It is no longer in the code, and the graph as it
+stands does not fit the 50 real genomes (25.7 million nodes) in 16~GB. A graph
+that packs $k$-mers into integers, as Cortex does~\cite{iqbal12}, would be the first thing to change.
+
+\subsection{Real genomes}\label{sec:real}
+\textbf{Similarity.} Over the 1{,}225 pairs of the 50 chromosomes, both measures follow skani's identity
+distance closely: rank correlation 0.984 for the BWT run-count distance and 0.981 for the graph, and 0.985
+between the two (Figure~\ref{fig:real}). The pairs lie between 96.4\% and 100\% identity, so this is the range
+in which Table~\ref{tab:stress} predicted both would work. The shapes differ, though. The BWT distance rises
+almost in a straight line with the identity distance, while the graph distance bends over: between 2\% and
+3\% divergence the BWT distance grows by 38\% (0.28 to 0.39) and the graph distance by 17\% (0.62 to 0.72),
+because by then most 31-mers of one genome are already absent from the other. The ranking survives, but
+this is the saturation that made the graph fail first in Table~\ref{tab:stress}, visible on real genomes at
+only a few percent divergence. Against the share of sequence that does not align
+the correlations are lower (0.84 and 0.86), as expected: both measures count shared sequence of any kind and
+do not separate point differences from gene content, and the two references themselves correlate at only
+0.81. The nearest relative by skani is also the nearest by our measure for 32 of the 50 genomes with the BWT
+and 36 with the graph. The cost differs greatly here. The BWT of all 50 genomes does not fit in memory with
+our builders, so the BWT distance was computed with one BWT per pair, 15 minutes on all cores, against 26~s
+for the packed version of the graph that these experiments used (Section~\ref{sec:graphbuild}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figures_and_tables/figure_real_similarity.png}
+\caption{Our two similarity measures against skani on the 50 real genomes, one point per pair (1{,}225
+pairs). Top row: BWT run-count distance; bottom row: de Bruijn graph distance. Left column: against 100
+minus the identity of the aligned sequence, that is, point differences. Right column: against the share of
+sequence that does not align, that is, differences in gene content. Both measures follow identity closely
+and gene content loosely, and the graph distance flattens as divergence grows where the BWT distance does
+not.}
+\label{fig:real}
+\end{figure}
+
+\textbf{Read assignment.} With 16 real genomes in the index the picture is that of Table~\ref{tab:reads}. The
+BWT assigns every error-free read to its exact set and the graph 99.3\%; with 1\% errors the exact set is found
+for 93.8\% against 90.6\% of reads, with 2\% for 85.1\% against 78.6\%, and with 5\% for 55.1\% against 45.2\%.
+At 5\% errors the source genome is still in the assigned set for 95.7\% of reads with the BWT and 87.7\% with
+the graph, which finds no $k$-mer at all for a tenth of the reads. Fewer genomes make the exact set easier: with two
+genomes and 1\% errors both are above 97\%.
+
+\textbf{A genome that is not in the index.} Leaving out each of the first 16 genomes in turn, the genome that
+receives the most reads is the nearest relative by skani for 10 of 16 genomes with either index (12 for the BWT with 1\% read errors), and the read
+shares follow the identity distances with a mean rank correlation of 0.71. This is weaker than on the
+simulated genomes (14 of 16, and 0.74 to 0.79). Real genomes also contain sequence that no relative has:
+about 3\% of the reads of a left-out genome are assigned to nothing, where on simulated genomes nearly all
+find a relative.
+
+\section{Conclusions}\label{sec:concl}
+We set out to compare a string index and a graph index for a pangenome on two concrete questions, and found
+that on closely related genomes they are closer than their very different constructions suggest. Both recover
+the ranking of genome pairs, and both assign reads to the right genomes, and in both the amount of new
+sequence, measured as BWT runs or as distinct $k$-mers, is what the index grows with.
+
+The differences follow from one property. The BWT is not tied to one match length (a shared match of any
+length saves a run, and a read votes with every matched piece of 20 bases or more), and the graph uses only
+matches of exactly $k$ bases. That makes the BWT more robust when matches get short, through divergence or
+through read errors, and it is why the BWT assigns error-free reads exactly while the graph can be misled
+by a genome holding the right $k$-mers in the wrong arrangement. It is also why the graph is easier
+to write: fixed-length words go into a hash table one at a time, whereas suffixes of similar genomes are the hard case
+for suffix sorting, as prefix doubling and the builders we dropped showed.
+
+Three things surprised us. First, the simplest change gave the largest saving: narrower integers took the index from 1.43~GB to
+343~MB, more than run-length encoding did afterwards, and the remaining cost of the string index is the
+document array, which run-length encoding cannot touch. Second, exactness of the set is a
+much harder target than finding the source: with 1\% errors nearly every read still reaches its source genome,
+but one in ten gets the wrong set, and this is the number that matters if assignments are used to tell strains
+apart. Third, ground truth shaped the conclusions more than any algorithm: our first simulator made all
+pairs equally distant and so could not have shown most of what is reported here.
+
+The real genomes confirm the simulated results where the two overlap: both measures agree with an
+alignment-based identity at a rank correlation of 0.98, and read assignment loses accuracy to errors at the
+same rate and in the same order. They add two things the simulation does not have, differences in gene
+content, which neither measure separates from point differences, and reads that belong to no other genome.
+
+The limits of this work are its scale (16 genomes for the indexes, 50 for similarity, on a laptop), read
+errors without indels, a reference for real genomes that is itself an estimate, and timings from single runs. The natural next steps are a document array stored per BWT run, error-tolerant assignment in the
+graph by following paths, a graph with $k$-mers packed into integers, and runs on hundreds of genomes, where construction methods
+that exploit repetition, such as prefix-free parsing~\cite{pfp19}, and the run-length index should matter most.
+
+\section{Author contributions}\label{sec:contrib}
+\pending{To be written by the authors: who implemented which parts (the simulators and real-data pipeline,
+the BWT builders and index, the de Bruijn graph, the experiments, the midpoint slides) and who wrote which
+sections.}
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{1pt}
+\bibitem{alf12} D.~A. Dalquen, M. Anisimova, G.~H. Gonnet, C. Dessimoz. ALF---a simulation framework for
+genome evolution. \emph{Molecular Biology and Evolution} 29(4):1115--1123, 2012.
+\bibitem{bcr13} M.~J. Bauer, A.~J. Cox, G. Rosone. Lightweight algorithms for constructing and inverting the
+BWT of string collections. \emph{Theoretical Computer Science} 483:134--148, 2013.
+\bibitem{bingol26} Z. Bing\"ol, B. \c{S}ahin, K. Zambaku, R. Roman-Brenes, K. Koliogeorgi, C. Firtina, O. Mutlu,
+C. Alkan. De Bruijn graphs for pangenomics: in-depth performance benchmarking of de Bruijn graph-based tools
+for read mapping. \emph{Briefings in Bioinformatics} 27(4):bbag440, 2026.
+\bibitem{boss12} A. Bowe, T. Onodera, K. Sadakane, T. Shibuya. Succinct de Bruijn graphs. In \emph{Algorithms
+in Bioinformatics (WABI)}, LNCS 7534, pp.~225--235, 2012.
+\bibitem{pfp19} C. Boucher, T. Gagie, A. Kuhnle, B. Langmead, G. Manzini, T. Mun. Prefix-free parsing for
+building big BWTs. \emph{Algorithms for Molecular Biology} 14:13, 2019.
+\bibitem{bw94} M. Burrows, D.~J. Wheeler. A block-sorting lossless data compression algorithm. Technical
+Report 124, Digital Equipment Corporation Systems Research Center, 1994.
+\bibitem{fm00} P. Ferragina, G. Manzini. Opportunistic data structures with applications. In \emph{Proceedings
+of the 41st Annual Symposium on Foundations of Computer Science (FOCS)}, pp.~390--398, 2000.
+\bibitem{gms17} T. Gagie, G. Manzini, J. Sir\'en. Wheeler graphs: a framework for BWT-based data structures.
+\emph{Theoretical Computer Science} 698:67--78, 2017.
+\bibitem{gnp20} T. Gagie, G. Navarro, N. Prezza. Fully functional suffix trees and optimal text searching in
+BWT-runs bounded space. \emph{Journal of the ACM} 67(1), Article 2, 2020.
+\bibitem{guo25} L. Guo, Z. He, H. Huo. Panaln: indexing pangenome for read alignment. \emph{Bioinformatics}
+41(9):btaf476, 2025.
+\bibitem{iqbal12} Z. Iqbal, M. Caccamo, I. Turner, P. Flicek, G. McVean. De novo assembly and genotyping of
+variants using colored de Bruijn graphs. \emph{Nature Genetics} 44(2):226--232, 2012.
+\bibitem{ks03} J. K\"arkk\"ainen, P. Sanders. Simple linear work suffix array construction. In \emph{Automata,
+Languages and Programming (ICALP)}, LNCS 2719, pp.~943--955, 2003.
+\bibitem{li14} H. Li. Fast construction of FM-index for long sequence reads. \emph{Bioinformatics}
+30(22):3274--3275, 2014.
+\bibitem{li24} H. Li. BWT construction and search at the terabase scale. \emph{Bioinformatics}
+40(12):btae717, 2024.
+\bibitem{mm93} U. Manber, G. Myers. Suffix arrays: a new method for on-line string searches. \emph{SIAM Journal
+on Computing} 22(5):935--948, 1993.
+\bibitem{mnsv10} V. M\"akinen, G. Navarro, J. Sir\'en, N. V\"alim\"aki. Storage and retrieval of highly
+repetitive sequence collections. \emph{Journal of Computational Biology} 17(3):281--308, 2010.
+\bibitem{vari17} M.~D. Muggli, A. Bowe, N.~R. Noyes, P.~S. Morley, K.~E. Belk, R. Raymond, T. Gagie, S.~J.
+Puglisi, C. Boucher. Succinct colored de Bruijn graphs. \emph{Bioinformatics} 33(20):3181--3187, 2017.
+\bibitem{naithani23} S. Naithani, C.~H. Deng, S.~K. Sahu, P. Jaiswal. Exploring pan-genomes: an overview of
+resources and tools for unraveling structure, function, and evolution of crop genes and genomes.
+\emph{Biomolecules} 13(9):1403, 2023.
+\bibitem{nzc11} G. Nong, S. Zhang, W.~H. Chan. Two efficient algorithms for linear time suffix array
+construction. \emph{IEEE Transactions on Computers} 60(10):1471--1484, 2011.
+\bibitem{mash16} B.~D. Ondov, T.~J. Treangen, P. Melsted, A.~B. Mallonee, N.~H. Bergman, S. Koren, A.~M.
+Phillippy. Mash: fast genome and metagenome distance estimation using MinHash. \emph{Genome Biology} 17:132,
+2016.
+\bibitem{skani23} J. Shaw, Y.~W. Yu. Fast and robust metagenomic sequence comparison through sparse chaining
+with skani. \emph{Nature Methods} 20:1661--1665, 2023.
+\end{thebibliography}
+
+\end{document}

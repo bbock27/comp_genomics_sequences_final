@@ -1,15 +1,11 @@
-"""The passes that every SA-IS builder here shares.
+"""The induced-sort passes of SA-IS.
 
-SA-IS (see pangenome.bwt.construction.sais for the algorithm) is two things:
-a recursion that decides what to sort, and the induced-sort passes that do
-the sorting. The passes do not care how wide the arrays are, so the 64-bit,
-32-bit, and compact builders all call these.
+pangenome.bwt.construction.sais explains the algorithm and has the recursion
+that decides what to sort. These are the passes that do the sorting. They
+work the same on 32-bit and 64-bit arrays.
 """
 
-from __future__ import annotations
-
 from numba import njit
-
 
 
 @njit(cache=True)
@@ -21,7 +17,6 @@ def bucket_heads(counts, heads):
         total += counts[c]
 
 
-
 @njit(cache=True)
 def bucket_tails(counts, tails):
     """Last row of each character's bucket."""
@@ -29,7 +24,6 @@ def bucket_tails(counts, tails):
     for c in range(len(counts)):
         total += counts[c]
         tails[c] = total - 1
-
 
 
 @njit(cache=True)
@@ -56,7 +50,6 @@ def induce(text, s_type, counts, pointer, sa):
             c = text[j]
             sa[pointer[c]] = j
             pointer[c] -= 1
-
 
 
 @njit(cache=True)

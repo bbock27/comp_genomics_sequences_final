@@ -1,7 +1,0 @@
-method	cores	collection	genomes	bases	seconds	peak_rss_bytes	host
-debruijn	1	data/synthetic/uneven_d0.01	16	74268129	171.9	12337008640	compGen
-naive_bwt	1	data/synthetic/uneven_d0.01	16	74268129	1322.6	683028480	compGen
-naive_bwt_parallel	8	data/synthetic/uneven_d0.01	16	74268129	286.9	4172218368	compGen
-single_bwt	1	data/synthetic/uneven_d0.01	16	74268129	159.6	4004495360	compGen
-single_bwt_parallel	32	data/synthetic/uneven_d0.01	16	74268129	156.5	4004261888	compGen
-sais_bwt	1	data/synthetic/uneven_d0.01	16	74268129	45.7	2370785280	compGen

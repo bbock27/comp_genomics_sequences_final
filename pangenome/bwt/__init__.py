@@ -1,19 +1,15 @@
-"""The BWT of a genome collection and the two questions asked of it.
+"""The BWT of a genome collection and the two questions we ask of it.
 
-Layers, each using only the ones above it:
+text           how genomes become the indexed string (terminators, both
+               strands), the encoded text every builder starts from, and the
+               two arrays every builder returns: BWT and document array
+construction   three ways to build those arrays
+fm_index       BwtIndex: backward search, read assignment and similarity
+               from run counts (two methods), with a subclass for each way of
+               keeping the BWT: PlainBwtIndex (baseline) and RunLengthBwtIndex
+               (run_length)
+stores         the numba code of those two: encoding and rank
 
-text           how genomes become the indexed string: terminators, both
-               strands, and the two arrays every builder returns (BWT and
-               document array)
-construction   nine ways to build those arrays, behind one registry
-index          the index for searching, as a series of steps from the
-               baseline to a run-length encoded BWT
-similarity     genome against genome: distance from BWT run counts
-assign_reads   read against collection: the genomes a read belongs to
-
-Commands:
-    python -m pangenome.bwt.similarity     --collection DIR [--method NAME] [--builder NAME]
-    python -m pangenome.bwt.assign_reads   --collection DIR [--step NAME]
-
-Every earlier way of doing a step stays runnable through those options.
 """
+
+from .fm_index import BwtIndex, PlainBwtIndex, RunLengthBwtIndex

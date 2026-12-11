@@ -5,12 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from realdata.cli import main
 from realdata.preprocess import load_anchor, normalize, process_assembly
-from archive.old_simulator.cli import main as simulator_main
-from archive.old_simulator.genomes import mutate
-from sequences.collection import load_collection
-from sequences.seq import random_sequence, revcomp, write_fasta
+from tree_genomes import mutate
+from pangenome.data.seq import random_sequence, revcomp, write_fasta
 
 
 class NormalizeTests(unittest.TestCase):
@@ -58,47 +55,8 @@ class NormalizeTests(unittest.TestCase):
             write_fasta(path, [("plasmid pX", "ACGT" * 500), ("chromosome", messy), ("plasmid pY", "GG" * 50)])
             p = process_assembly(path, self.anchor)
         self.assertEqual(p.seq, self.canonical)
-        self.assertEqual((p.record, p.records, p.other_bases, p.ambiguous), ("chromosome", 3, 2100, 5))
+        self.assertEqual((p.records, p.other_bases, p.ambiguous), (3, 2100, 5))
         self.assertEqual(set(p.seq), set("ACGT"))
-
-
-class SamplesTests(unittest.TestCase):
-    def test_same_files_and_columns_as_synthetic(self):
-        rng = random.Random(3)
-        base = random_sequence(rng, 20_000)
-        genomes = [mutate(base, random.Random(i), 0.02)[0] for i in range(5)]
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-            real = tmp / "real" / "toy"
-            real.mkdir(parents=True)
-            write_fasta(real / "genomes.fasta", [(f"g{i:03d} ACC{i} strain=x", g) for i, g in enumerate(genomes)])
-            (real / "manifest.json").write_text('{"kind": "real", "copies": 5}')
-            opts = ["--num-reads", "60", "--num-queries", "10"]
-            self.assertEqual(main(["samples", "--name", "toy", "--data", str(tmp / "real"), *opts]), 0)
-
-            write_fasta(tmp / "ref.fa", [("ref", base)])
-            simulator_main(["suite", "--reference", str(tmp / "ref.fa"), "--out", str(tmp / "syn"), "--copies", "1", "4",
-                            "--divergence", "0.02", "--no-control", *opts])
-            syn = tmp / "syn" / "uneven_d0.02"
-
-            self.assertEqual(sorted(p.name for p in real.iterdir() if p.is_dir()), ["n001", "n002", "n004", "n005"])
-            files = sorted(p.name for p in (syn / "n004").iterdir())
-            self.assertEqual(sorted(p.name for p in (real / "n004").iterdir()), files)
-            for f in files:
-                if f.endswith(".tsv"):  # identical columns
-                    self.assertEqual((real / "n004" / f).read_text().splitlines()[0],
-                                     (syn / "n004" / f).read_text().splitlines()[0], f)
-
-            # truth is correct and restricted to the sub-collection
-            for line in (real / "n002" / "reads_err0.tsv").read_text().splitlines()[1:]:
-                row = line.split("\t")
-                g, off = int(row[1][1:]), int(row[2])
-                window = genomes[g][off:off + 150]
-                self.assertEqual(row[7], ",".join(f"g{i:03d}" for i in range(2) if window in genomes[i]))
-                self.assertEqual(row[6], "-1")  # no reference coordinate for real genomes
-            classes = {l.split("\t")[1] for l in (real / "n005" / "queries.tsv").read_text().splitlines()[1:]}
-            self.assertEqual(classes, {"present", "mutated", "random"})
-            self.assertEqual(load_collection(real).manifest["samples"]["sizes"], [1, 2, 4, 5])
 
 
 if __name__ == "__main__":

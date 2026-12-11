@@ -1,13 +1,13 @@
 """Build the BWT by inserting one character at a time.
 
-This is the family ropebwt and ropebwt2 belong to (and BCR, Bauer, Cox and
-Rosone 2013, which inserts a character of every sequence per round). No
-suffix is ever sorted: the BWT is grown, and the BWT built so far says where
-the next character goes.
+ropebwt and ropebwt2 work this way, and so does BCR (Bauer, Cox and Rosone
+2013), which inserts one character of every sequence per round. No suffix is
+ever sorted. The BWT is grown, and the BWT built so far says where the next
+character goes.
 
-One sequence. Sequences are added in order, each from its last base to its
-first. Sequence number k starts at row k: its terminator is the k-th, and
-terminator suffixes come first, in sequence order. Then repeat:
+Sequences are added in order, each from its last base to its first. Sequence
+number k starts at row k, because its terminator is the k-th and terminator
+suffixes come first, in sequence order. Then repeat:
 
     insert the next base c at the current row; that row is the suffix that
     follows c. The suffix one base longer, which starts with c, belongs at
@@ -18,34 +18,34 @@ terminator suffixes come first, in sequence order. Then repeat:
 
     which is the usual LF step, computed on the unfinished BWT.
 
-After the first base, a terminator is written at the last row. Every
-insertion needs "how many c above row i" on a BWT that keeps changing, so
-the BWT lives in a structure that can do both quickly.
+Once the first base of the sequence is in, a terminator is written at the row
+it leads to and the sequence is finished. Every insertion needs "how many c
+above row i" on a BWT that keeps changing, so the BWT lives in a structure
+that can both count and insert quickly.
 
-The structure. The rows are held in blocks of up to BLOCK characters. A block
-that fills up is split in two. Blocks are grouped FANOUT at a time, and a
-Fenwick tree over the groups keeps running totals of rows and of each
-character. To insert at a row: walk down the Fenwick tree to the group, step
-through at most FANOUT blocks to the block, count c in the part of the block
-above the row, and shift the rest of the block down by one. The document
-array is kept in a second set of blocks that is shifted the same way.
+The rows are held in blocks of up to BLOCK characters. A block that fills up
+is split in two. Blocks are grouped FANOUT at a time, and a Fenwick tree over
+the groups keeps running totals of rows and of each character. To insert at a
+row: walk down the Fenwick tree to the group, step through at most FANOUT
+blocks to the block, count c in the part of the block above the row, and
+shift the rest of the block down by one. The document array is kept in a
+second set of blocks that is shifted the same way.
 
-What it offers. Memory is the BWT itself, with the slack of half-full blocks:
-no suffix array at any point. The similarity of the genomes makes no
-difference. And it is the only builder here that can add a genome to a BWT
-that already exists. The cost is that every one of the n characters pays for
-a search and a shift, where SA-IS pays a few sequential passes.
+Memory is the BWT itself plus the slack of half-full blocks. There is never a
+suffix array, and how similar the genomes are makes no difference. The method
+could also add a genome to a BWT that already exists, which the other
+builders cannot, but this code always builds from scratch. The cost is that
+every one of the n characters pays for a search and a shift, where SA-IS pays
+for a few sequential passes.
 
-(ropebwt stores each block run-length encoded, which makes blocks hold far
-more of a repetitive collection; these blocks are plain bytes.)
+ropebwt stores each block run-length encoded, so its blocks hold far more of
+a repetitive collection. The blocks here are plain bytes.
 """
-
-from __future__ import annotations
 
 import numpy as np
 from numba import njit
 
-from ..text import encode
+from ..text import Bwt
 
 BLOCK = 1024  # characters a block can hold
 FANOUT = 64   # blocks in a group
@@ -177,7 +177,7 @@ def _insert_all(sym, sequence, both_strands, block, fanout, bwt, doc):
                     while top * 2 <= groups:
                         top *= 2
 
-            if i < start:  # that was the terminator before the first base: the sequence is in
+            if i < start:  # that was the terminator before the first base, so the sequence is done
                 break
             row = k + 1 + above  # LF: terminator rows, smaller bases, then the c's above
             for smaller in range(1, c):
@@ -197,13 +197,11 @@ def _insert_all(sym, sequence, both_strands, block, fanout, bwt, doc):
                 out += 1
 
 
-def build_bwt_insertion(genomes: list[str], both_strands: bool = False, block: int = BLOCK,
-                        fanout: int = FANOUT) -> tuple[np.ndarray, np.ndarray]:
-    """Return (bwt, doc) for the collection; same output as every builder in pangenome.bwt.construction."""
+def bwt_insertion(text, block=BLOCK, fanout=FANOUT):
+    """The BWT of the collection by inserting one character at a time."""
     if block < 4 or fanout < 4:
         raise ValueError("block and fanout must be at least 4")
-    sym, sequence = encode(genomes, both_strands)
-    bwt = np.empty(len(sym), dtype=np.uint8)
-    doc = np.empty(len(sym), dtype=sequence.dtype)
-    _insert_all(sym, sequence, both_strands, block, fanout, bwt, doc)
-    return bwt, doc
+    bwt = np.empty(len(text.sym), dtype=np.uint8)
+    doc = np.empty(len(text.sym), dtype=text.sequence.dtype)
+    _insert_all(text.sym, text.sequence, text.both_strands, block, fanout, bwt, doc)
+    return Bwt(bwt, doc, text.num_genomes, text.both_strands)

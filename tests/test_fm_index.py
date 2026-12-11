@@ -2,23 +2,23 @@
 Run: python -m pytest"""
 
 import random
-import tempfile
 import unittest
-from pathlib import Path
 
 import numpy as np
 
-from pangenome.bwt.assign_reads import main as assign_main
-from pangenome.scoring import read_truth, score_reads as score
-from pangenome.bwt.construction import build_bwt, build_bwt_sais
-from pangenome.bwt.index import FMIndex
-from pangenome.bwt.index.baseline import STEP
-from pangenome.bwt.similarity import (similarity, similarity_naive, similarity_naive_parallel,
-                                      similarity_parallel)
-from pangenome.bwt.text import bwt_string, count_runs, with_reverse_strands
-from archive.old_simulator.cli import main as simulator_main
-from archive.old_simulator.genomes import simulate_tree_collection
-from sequences.seq import random_sequence, revcomp, write_fasta
+from pangenome.scoring import score_reads as score
+from pangenome.bwt.fm_index import BwtIndex, PlainBwtIndex
+from pangenome.bwt.stores import STEP
+from pangenome.bwt.text import count_runs, with_reverse_strands
+from shared import build_bwt
+from pangenome.bwt.construction import bwt_prefix_doubling, bwt_sais
+from tree_genomes import simulate_tree_collection
+from pangenome.data.seq import random_sequence, revcomp
+
+
+def build_index(genomes, both_strands=True):
+    """The baseline index."""
+    return PlainBwtIndex.build(genomes, both_strands)
 
 
 def occurrences(pattern: str, text: str) -> int:
@@ -34,43 +34,42 @@ class BothStrandsTests(unittest.TestCase):
     def test_both_strand_bwt_is_the_bwt_of_genomes_and_reverse_complements(self):
         genomes = tree_genomes(600, 4)
         want_bwt, want_seq = build_bwt(with_reverse_strands(genomes))
-        for build in (build_bwt, build_bwt_sais):
-            bwt, doc = build(genomes, both_strands=True)
-            self.assertEqual(bwt_string(bwt), bwt_string(want_bwt))
+        for builder in (bwt_prefix_doubling, bwt_sais):
+            bwt, doc = build_bwt(genomes, True, builder)
+            self.assertTrue(np.array_equal(bwt, want_bwt))
             self.assertTrue(np.array_equal(doc, want_seq // 2))
         self.assertEqual(int((bwt == 0).sum()), 8)  # one terminator per sequence
 
     def test_strand_no_longer_matters(self):
         a, b, _, _ = tree_genomes(20_000, 4, 0.02)
-        res = similarity([a, b, revcomp(b)])
-        # the same four sequences in a different order: ties between suffixes that run to a
+        res = BwtIndex.similarity_sweep([a, b, revcomp(b)])
+        # the same four sequences in a different order. Ties between suffixes that run to a
         # terminator are broken differently, which can move a run or two
         self.assertAlmostEqual(res["distance"][0, 1], res["distance"][0, 2], places=3)
         self.assertLessEqual(abs(int(res["runs"][0, 1]) - int(res["runs"][0, 2])), 4)
         self.assertLess(abs(res["distance"][1, 2]), 1e-3)
-        forward = similarity([a, b, revcomp(b)], both_strands=False)
-        self.assertGreater(forward["distance"][0, 2], 0.9)  # the old blind spot
+        forward = BwtIndex.similarity_sweep([a, b, revcomp(b)], both_strands=False)
+        self.assertGreater(forward["distance"][0, 2], 0.9)  # forward strand only: the reverse complement looks unrelated
 
     def test_inverted_segment_stays_similar(self):
         a = random_sequence(random.Random(5), 30_000)
         inverted = a[:10_000] + revcomp(a[10_000:20_000]) + a[20_000:]
-        self.assertLess(similarity([a, inverted])["distance"][0, 1], 0.01)
-        self.assertGreater(similarity([a, inverted], both_strands=False)["distance"][0, 1], 0.25)
+        self.assertLess(BwtIndex.similarity_sweep([a, inverted])["distance"][0, 1], 0.01)
+        self.assertGreater(BwtIndex.similarity_sweep([a, inverted], both_strands=False)["distance"][0, 1], 0.25)
 
     def test_every_version_agrees_on_both_strands(self):
         genomes = tree_genomes(3000, 5)
-        want = similarity(genomes)["runs"]
+        want = BwtIndex.similarity_sweep(genomes)["runs"]
         self.assertEqual(want[0, 0], count_runs(build_bwt([genomes[0], revcomp(genomes[0])])[0]))
-        for got in (similarity(genomes, builder="sais"), similarity_naive(genomes), similarity_parallel(genomes, 2),
-                    similarity_naive_parallel(genomes, 2)):
+        for got in (BwtIndex.similarity_sweep(genomes, builder=bwt_sais), BwtIndex.similarity_naive(genomes), BwtIndex.similarity_sweep(genomes, workers=2),
+                    BwtIndex.similarity_naive(genomes, workers=2)):
             self.assertTrue(np.array_equal(got["runs"], want))
-            self.assertTrue(got["both_strands"])
 
 
 class BackwardSearchTests(unittest.TestCase):
     def setUp(self):
         self.genomes = tree_genomes()
-        self.index = FMIndex.build(self.genomes)
+        self.index = build_index(self.genomes)
         self.rng = random.Random(2)
 
     def patterns(self):
@@ -85,7 +84,7 @@ class BackwardSearchTests(unittest.TestCase):
 
     def test_counts_and_genomes_match_brute_force(self):
         for both in (True, False):
-            index = FMIndex.build(self.genomes, both)
+            index = build_index(self.genomes, both)
             texts = [[g, revcomp(g)] if both else [g] for g in self.genomes]
             for p in self.patterns():
                 count = sum(occurrences(p, t) for strands in texts for t in strands)
@@ -105,7 +104,7 @@ class BackwardSearchTests(unittest.TestCase):
     def test_rank_table_at_block_edges(self):
         for n in (1, STEP - 1, STEP, STEP + 1, 3 * STEP):
             text = random_sequence(self.rng, n)
-            index = FMIndex.build([text], both_strands=False)
+            index = build_index([text], both_strands=False)
             for length in (1, 2, 3):
                 for start in range(0, max(n - length, 1), 7):
                     p = text[start:start + length]
@@ -115,7 +114,7 @@ class BackwardSearchTests(unittest.TestCase):
 class AssignmentTests(unittest.TestCase):
     def setUp(self):
         self.genomes = tree_genomes(20_000, 6, 0.02)
-        self.index = FMIndex.build(self.genomes)
+        self.index = build_index(self.genomes)
         self.rng = random.Random(8)
 
     def window(self, length=150):
@@ -161,22 +160,7 @@ class AssignmentTests(unittest.TestCase):
         self.assertAlmostEqual(got["precision"], 0.75)
         self.assertAlmostEqual(got["recall"], 2 / 3)
 
-    def test_command_line_on_a_sampled_collection(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-            write_fasta(tmp / "ref.fasta", [("ref", random_sequence(random.Random(4), 8000))])
-            simulator_main(["suite", "--reference", str(tmp / "ref.fasta"), "--out", str(tmp / "syn"), "--copies", "4",
-                            "--divergence", "0.02", "--num-reads", "100", "--num-queries", "5", "--no-control",
-                            "--both-strands"])
-            collection = tmp / "syn" / "uneven_d0.02"
-            assign_main(["--collection", str(collection), "--out", str(tmp / "out")])
-            lines = (tmp / "out" / "reads_err0.tsv").read_text().splitlines()
-            self.assertEqual(len(lines), 101)
-            truth = read_truth(collection / "n004" / "reads_err0.tsv", 4)
-            for line in lines[1:]:  # error-free reads from either strand: assigned set is the true set
-                read_id, _, matched, _, _, assigned = line.split("\t")
-                self.assertEqual(matched, "150")
-                self.assertEqual([int(name[1:]) for name in assigned.split(",")], truth[read_id][1])
+
 
 
 if __name__ == "__main__":

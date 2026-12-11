@@ -6,10 +6,10 @@ import unittest
 import numpy as np
 
 from pangenome.scoring import spearman
-from pangenome.colored_debruijn.graph import build_graph
-from pangenome.colored_debruijn.similarity import color_patterns, measures, shared_kmers, similarity_debruijn
-from archive.old_simulator.genomes import pairwise_truth, simulate_tree_collection
-from sequences.seq import random_sequence
+from pangenome.debruijn.graph import build_graph
+from pangenome.debruijn.similarity import color_patterns, measures, shared_kmers, similarity_debruijn
+from tree_genomes import pairwise_truth, simulate_tree_collection
+from pangenome.data.seq import random_sequence
 
 
 def kmer_set(genome, k):
@@ -28,7 +28,7 @@ class DebruijnSimilarityTests(unittest.TestCase):
                     genomes.append("".join(c if rng.random() > 0.15 else rng.choice("ACGT") for c in base))
                 else:
                     genomes.append(random_sequence(rng, rng.randint(1, 60)))
-            colors, _edges = build_graph(genomes, k)
+            colors, _edges = build_graph(genomes, k, both_strands=False)
             res = measures(shared_kmers(color_patterns(colors), len(genomes)))
             sets = [kmer_set(g, k) for g in genomes]
             for a in range(len(genomes)):

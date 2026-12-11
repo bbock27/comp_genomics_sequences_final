@@ -1,6 +1,0 @@
-host	Bradys-MacBook-Pro-2.local
-processor	arm
-cores	10
-collection	data/alf_small/d0.01
-genomes	16
-characters	3198558

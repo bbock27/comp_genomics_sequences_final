@@ -1,55 +1,46 @@
-"""Ways to construct the collection BWT, side by side.
+"""Three ways to build the collection BWT.
 
-Every builder here takes (genomes, both_strands) and returns the same
-(bwt, doc), described in pangenome.bwt.text. They differ in how they get
-there, and so in time, memory, and what kind of collection they cope with.
+Every builder is a function that takes the encoded collection text
+(text.EncodedText) and returns the same BWT and document array (text.Bwt).
+They differ in how they get there, so in time and memory and in which
+collections they handle well.
 
-    name             module                              idea
-    prefix_doubling  .prefix_doubling                    sort suffixes by their first 1, 2, 4, 8, ... characters
-    sais             .sais                               induced sorting (SA-IS), 64-bit arrays
-    sais32           .sais32                             SA-IS, 32-bit arrays
-    sais_compact     .sais_compact                       SA-IS, 1-byte text, names kept inside the suffix array
-    bucket_sort      .bucket_sort                        split suffixes by their first 8 bases, sort each bucket by
-                                                         direct comparison, buckets in parallel
-    merge            .merge                              one small BWT per genome, merged pairwise (Holt and McMillan)
-    pfp              .pfp                                prefix-free parsing: sort a dictionary of phrases and the
-                                                         parse, never the suffixes of the text (Boucher et al.)
-    dc3              .dc3                                the skew algorithm: sort two thirds of the suffixes
-                                                         recursively, derive the rest (Kärkkäinen and Sanders)
-    insertion        .insertion                          grow the BWT one character at a time in a structure that
-                                                         allows inserts (the ropebwt and BCR family)
+    function             module             idea
+    bwt_prefix_doubling  .prefix_doubling   sort suffixes by their first 1, 2, 4, 8, ... characters
+    bwt_sais             .sais              induced sorting (SA-IS)
+    bwt_insertion        .insertion         grow the BWT one character at a time in a structure that
+                                            allows inserts (the ropebwt and BCR family)
+
+bwt_prefix_doubling and bwt_sais sort the suffixes of the text and read the
+BWT off the suffix array. bwt_insertion never holds a suffix array.
+
+    from pangenome.bwt.construction import bwt_sais
+    from pangenome.bwt.text import EncodedText
+    result = bwt_sais(EncodedText.from_genomes(genomes))   # result.bwt, result.doc
+
+A builder is passed around as the function itself:
+
+    RunLengthBwtIndex.build(genomes, builder=bwt_insertion)
 
 Compare them:
 
-    python -m experiments.bwt_construction run [--full]
+    python -m experiments.bwt_construction [--full]
 """
 
-from __future__ import annotations
+from ..text import EncodedText
+from .insertion import bwt_insertion
+from .prefix_doubling import bwt_prefix_doubling
+from .sais import bwt_sais
 
-from .bucket_sort import build_bwt_bucket_sort
-from .dc3 import build_bwt_dc3
-from .insertion import build_bwt_insertion
-from .merge import build_bwt_merge
-from .pfp import build_bwt_pfp
-from .prefix_doubling import build_bwt
-from .sais import build_bwt_sais
-from .sais32 import build_bwt_sais32
-from .sais_compact import build_bwt_sais_compact
-
-BUILDERS = {
-    "prefix_doubling": build_bwt,
-    "sais": build_bwt_sais,
-    "sais32": build_bwt_sais32,
-    "sais_compact": build_bwt_sais_compact,
-    "bucket_sort": build_bwt_bucket_sort,
-    "merge": build_bwt_merge,
-    "pfp": build_bwt_pfp,
-    "dc3": build_bwt_dc3,
-    "insertion": build_bwt_insertion,
-}
+BUILDERS = [bwt_prefix_doubling, bwt_sais, bwt_insertion]
+DEFAULT_BUILDER = bwt_sais
 
 
-def builder(name: str):
-    if name not in BUILDERS:
-        raise ValueError(f"unknown builder {name!r}; choose from {', '.join(BUILDERS)}")
-    return BUILDERS[name]
+def builder_name(builder):
+    """What a builder is called in tables and on the command line: its function name without bwt_."""
+    return builder.__name__.removeprefix("bwt_")
+
+
+def construct_from_genomes(genomes, both_strands=True, builder=DEFAULT_BUILDER):
+    """The BWT of genomes given as strings."""
+    return builder(EncodedText.from_genomes(genomes, both_strands))
