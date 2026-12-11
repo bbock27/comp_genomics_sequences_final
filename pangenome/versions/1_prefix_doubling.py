@@ -1,7 +1,7 @@
 """Version 1: build the BWT by prefix doubling.
 
     python pangenome/versions/1_prefix_doubling.py          # 100 kb collections, about 20 s
-    python pangenome/versions/1_prefix_doubling.py --full   # 4 genomes of 4.6 Mb
+    python pangenome/versions/1_prefix_doubling.py --full   # 4 and 16 genomes of 4.6 Mb (16 need 8 GB)
 
 """
 
@@ -23,7 +23,7 @@ from data import load_collection, peak_memory, random_genomes, saved_rows, write
 TABLE = "pangenome/results/versions/1_prefix_doubling.tsv"
 SEED = 447
 SMALL = ["unrelated", "0.1%", "1%", "identical"]
-FULL = ["full 1%, 4 genomes"]
+FULL = ["full 1%, 4 genomes", "full 1%, 16 genomes"]
 FOLDERS = {"0.1%": ("data/alf_small/d0.001", 16), "1%": ("data/alf_small/d0.01", 16),
            "full 1%, 4 genomes": ("data/alf/d0.01", 4), "full 1%, 8 genomes": ("data/alf/d0.01", 8),
            "full 1%, 16 genomes": ("data/alf/d0.01", 16), "full 0.1%, 16 genomes": ("data/alf/d0.001", 16)}

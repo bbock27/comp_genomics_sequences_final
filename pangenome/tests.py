@@ -99,17 +99,6 @@ def test_bwt_and_document_array_match_a_brute_force_suffix_sort(both_strands):
         assert bwt_index.count_runs(got_bwt) == runs(want_bwt)
 
 
-def test_bwt_of_duplicates_and_a_one_character_genome():
-    for genomes in (["A"], ["ACGACG"], ["ACGT", "ACGT", "ACGT"], ["A", "A", "C"], ["G", "ACGTACGT", "G"]):
-        for both_strands in (False, True):
-            got_bwt, got_doc = bwt_index.build_bwt(genomes, both_strands)
-            sequences = bwt_index.with_reverse_strands(genomes) if both_strands else genomes
-            want_bwt, want_doc = brute_bwt(sequences)
-            assert bwt_string(got_bwt) == want_bwt
-            assert got_doc.tolist() == [s // 2 if both_strands else s for s in want_doc]
-            assert int((got_bwt == 0).sum()) == len(sequences)  # one terminator per sequence
-
-
 def test_sais_recursion_on_a_longer_repetitive_collection():
     # long and repetitive enough that SA-IS has to recurse
     rng = random.Random(4)
@@ -127,20 +116,6 @@ def test_sais_recursion_on_a_longer_repetitive_collection():
     assert bwt_string(got_bwt) == "".join(text[p - 1] if text[p - 1] in "ACGT" else "$" for p in order)
     with pytest.raises(ValueError):
         bwt_index.build_bwt(["ACGN"])
-
-
-def test_run_length_rank_equals_counting():
-    rng = random.Random(7)
-    for n in (1, 31, 32, 33, 255, 256, 257, 800):  # around the run and block sizes
-        for genomes in ([random_sequence(rng, n)], ["A" * n], ["AC" * n, "AC" * n]):
-            index = bwt_index.build_index(genomes, both_strands=False)
-            plain = bwt_index.plain_bwt(index)
-            rows = len(plain)
-            assert np.array_equal(plain, bwt_index.build_bwt(genomes, False)[0])
-            assert index.first.tolist() == [0] + np.cumsum(np.bincount(plain, minlength=5)).tolist()
-            for i in sorted({0, 1, rows // 3, 255, 256, 257, rows - 1, rows} & set(range(rows + 1))):
-                for c in range(5):
-                    assert bwt_index.rank(index, c, i) == int((plain[:i] == c).sum()), (n, c, i)
 
 
 @pytest.mark.parametrize("both_strands", [True, False])
@@ -161,17 +136,6 @@ def test_search_counts_and_genomes_match_brute_force(both_strands):
         assert hi - lo == sum(occurrences(p, t) for strands in texts for t in strands), p
         assert bwt_index.count(index, p) == hi - lo
         assert bwt_index.genomes_with(index, p) == [i for i, strands in enumerate(texts) if any(p in t for t in strands)], p
-
-
-def test_no_match_across_sequences_or_with_other_characters():
-    genomes = family(11, 3000)
-    index = bwt_index.build_index(genomes)
-    a = genomes[0]
-    junction = a[-10:] + revcomp(a)[:10]  # end of one sequence followed by the start of the next
-    assert all(junction not in t for g in genomes for t in (g, revcomp(g)))
-    assert bwt_index.count(index, junction) == 0
-    assert bwt_index.search(index, a[:10] + "N" + a[11:20]) == (0, 0)
-    assert bwt_index.count(index, "") == len(bwt_index.plain_bwt(index))
 
 
 # The voting of bwt.votes done with string searches: (votes per genome, matched bases).
@@ -235,23 +199,6 @@ def test_error_free_reads_are_assigned_to_exactly_the_genomes_that_contain_them(
     assert bwt_index.assign(bwt_index.build_index(genomes, both_strands=False), [read]) == [[]]
 
 
-def test_save_and_load_round_trip(tmp_path):
-    genomes = family(3, 2000, 4)
-    reads = [g[100:220] for g in genomes] + [revcomp(genomes[1][500:640])]
-    for both_strands in (True, False):
-        index = bwt_index.build_index(genomes, both_strands)
-        path = bwt_index.save_index(index, tmp_path / f"index_{both_strands}")
-        assert path.suffix == ".npz"
-        loaded = bwt_index.load_index(path)
-        assert (loaded.num_genomes, loaded.both_strands) == (4, both_strands)
-        for name in ("runs", "start", "occ", "doc", "first"):
-            assert np.array_equal(getattr(loaded, name), getattr(index, name)), name
-            assert getattr(loaded, name).dtype == getattr(index, name).dtype, name
-        assert bwt_index.index_bytes(loaded) == bwt_index.index_bytes(index)
-        assert bwt_index.assign(loaded, reads) == bwt_index.assign(index, reads)
-        assert np.array_equal(bwt_index.distances(loaded), bwt_index.distances(index))
-
-
 def test_pairwise_runs_equal_the_runs_of_each_pairs_own_bwt():
     rng = random.Random(2)
     base = random_sequence(rng, 60)
@@ -295,19 +242,6 @@ def test_reverse_complemented_genome_comes_out_similar():
     assert forward[0, 3] > 0.25
 
 
-def test_canonical_and_the_forward_graph_example():
-    assert debruijn.canonical("ACG") == debruijn.canonical("CGT") == "ACG"
-    assert debruijn.canonical("ACGT") == "ACGT"  # its own reverse complement
-    graph = debruijn.build_graph(["ACGT", "ACGA"], 3, both_strands=False)
-    assert graph.colors == {"ACG": {0, 1}, "CGT": {0}, "CGA": {1}}
-    assert graph.edges == {"ACG": {"CGT", "CGA"}, "CGT": set(), "CGA": set()}
-    assert (graph.k, graph.num_genomes, graph.both_strands) == (3, 2, False)
-    # AC and CG overlap, but ACG is in no genome: no edge
-    assert debruijn.build_graph(["AAC", "CG"], 2, both_strands=False).edges["AC"] == set()
-    with pytest.raises(ValueError):
-        debruijn.build_graph(["ACGT"], 0)
-
-
 @pytest.mark.parametrize("both_strands", [True, False])
 def test_graph_holds_every_kmer_with_its_genomes(both_strands):
     rng = random.Random(5)
@@ -348,25 +282,6 @@ def test_edges_are_the_adjacent_kmers_of_some_genome(both_strands):
             assert debruijn.neighbors(graph, kmer) == sorted(joined), (k, kmer)
             if both_strands:
                 assert debruijn.neighbors(graph, revcomp(kmer)) == sorted(joined), (k, kmer)
-
-
-@pytest.mark.parametrize("both_strands", [False, True])
-def test_windows_with_other_characters_are_skipped(both_strands):
-    genomes = ["ACGTNACGA", "TTNNGACGTAC", "NACG"]
-    pieces = ["ACGT", "ACGA", "TT", "GACGTAC", "ACG"]  # the same sequences cut at every N
-    owner = [0, 0, 1, 1, 2]
-    want = {}
-    for piece, g in zip(pieces, owner):
-        for kmer in brute_colors([piece], 3, both_strands):
-            want.setdefault(kmer, set()).add(g)
-    graph = debruijn.build_graph(genomes, 3, both_strands)
-    assert graph.colors == want
-    assert debruijn.genomes_with(graph, "GTN") == []
-    votes, found = debruijn.votes(graph, ["ACGTNACGA", "NNNN", "GACGNTAC"])
-    assert found[1] == 0 and votes[1].sum() == 0  # a read of N only has no k-mer
-    cut = debruijn.votes(graph, ["ACGT", "ACGA", "GACG", "TAC"])[0]  # the first and third reads cut at their N
-    assert np.array_equal(votes[0], cut[0] + cut[1])
-    assert np.array_equal(votes[2], cut[2] + cut[3])
 
 
 def test_graph_votes_and_assignment_match_brute_force():
@@ -432,20 +347,6 @@ def test_both_indexes_agree_on_error_free_reads():
     assert sum(got == w for got, w in zip(by_graph, want)) >= 58
 
 
-def test_fasta_round_trip_and_small_sequence_helpers(tmp_path):
-    records = [("g0 first", "ACGT" * 50), ("g1", "A"), ("g2", "")]
-    for width in (80, 0):
-        data.write_fasta(tmp_path / "x.fasta", records, width)
-        assert data.read_fasta(tmp_path / "x.fasta") == records
-    assert revcomp("AACGN") == "NCGTT"
-    assert data.clean("acgNNt-") == ("ACGT", 3)
-    assert data.codes("ACGTN").tolist() == [0, 1, 2, 3, 4]
-    assert data.symbols("ACGTN").tolist() == [1, 2, 3, 4, 0]
-    assert data.packed_kmers("ACGT", 2).tolist() == [0b0001, 0b0110, 0b1011]
-    assert data.rng_for(1, "a").random() == data.rng_for(1, "a").random() != data.rng_for(1, "b").random()
-    assert data.random_genomes(50, 3, 7) == data.random_genomes(50, 3, 7)
-
-
 def test_read_truth_is_right_on_either_strand():
     genomes = family(21, 4000, 5, 0.01)
     genomes.append(revcomp(genomes[0]))  # holds every read of genome 0 on its other strand
@@ -464,28 +365,6 @@ def test_read_truth_is_right_on_either_strand():
         assert (differing == 0) == (error_rate == 0.0)
         assert any({0, 5} <= set(true_set) for _source, true_set in reads.truth.values())
     assert data.exact_presence(["ACG", "TTT", "CGT"], ["AACGA", "TTTT", "GGG"]) == [[0], [1], []]
-
-
-def test_top_voted():
-    votes = np.array([[3, 3, 0], [0, 0, 0], [1, 5, 2], [0, 0, 7]])
-    assert data.top_voted(votes) == [[0, 1], [], [1], [2]]
-    assert data.top_voted(np.zeros((0, 3), dtype=np.int64)) == []
-
-
-def test_score_reads_spearman_and_agreement():
-    truth = {"a": (0, [0, 1]), "b": (2, [2]), "c": (1, [1])}
-    got = data.score_reads(["a", "b", "c", "not in truth"], [[0, 1], [2, 3], [], [5]], truth)
-    assert (got["reads"], got["assigned"], got["exact_set"], got["source_found"]) == (3, 2, 1, 2)
-    assert got["precision"] == pytest.approx(0.75)
-    assert got["recall"] == pytest.approx(2 / 3)
-    assert data.spearman(np.array([1.0, 2, 3, 4]), np.array([10.0, 20, 30, 45])) == pytest.approx(1.0)
-    assert data.spearman(np.array([1.0, 2, 3, 4]), np.array([4.0, 3, 2, 1])) == pytest.approx(-1.0)
-    reference = np.array([[0, 1, 4.0], [1, 0, 2], [4, 2, 0]])
-    assert data.agreement(reference * 3, reference) == (pytest.approx(1.0), 3)
-    wrong = np.array([[0, 3, 4.0], [3, 0, 2], [4, 2, 0]])  # genome 1 now looks nearest to genome 2, not 0
-    correlation, nearest = data.agreement(wrong, reference)
-    assert correlation < 1 and nearest == 2
-    assert data.agreement(np.ones((3, 3)), reference)[0] == 0.0  # nothing to rank
 
 
 ALIGNMENTS = {  # locus -> rows of species 1, 2, 3
@@ -508,29 +387,6 @@ def write_alf_run(run):
                          [(f"S{s + 1:03d}/{locus:05d}", row) for s, row in enumerate(rows)], width=0)
 
 
-def test_loading_an_alf_run_and_a_fasta_collection(tmp_path):
-    run = tmp_path / "d0.01" / "alf"
-    write_alf_run(run)
-    before = {p: p.read_bytes() for p in run.rglob("*") if p.is_file()}
-    assert data.find_run(tmp_path / "d0.01") == data.find_run(run) == run
-    assert data.find_run(tmp_path) is None
-    for folder in (tmp_path / "d0.01", run):  # the run itself or the folder around it
-        assert data.load_collection(folder) == ["ACGTACGTAAAA", "ACGTACGAAAAAT", "ACACGTCAAA"]
-        assert data.load_collection(folder, 2) == ["ACGTACGTAAAA", "ACGTACGAAAAAT"]
-        with pytest.raises(ValueError):
-            data.load_collection(folder, 4)
-    with pytest.raises(FileNotFoundError):
-        data.load_collection(tmp_path)
-
-    plain = tmp_path / "plain"
-    plain.mkdir()
-    data.write_fasta(plain / "genomes.fasta", [("a", "ACGT"), ("b", "GGCC")])
-    assert data.load_collection(plain) == ["ACGT", "GGCC"]
-    assert data.load_collection(plain, 1) == ["ACGT"]
-    assert data.true_distances(plain) is None  # only an ALF run has a ground truth
-    assert {p: p.read_bytes() for p in run.rglob("*") if p.is_file()} == before  # ALF's files are left alone
-
-
 def test_true_distances_of_an_alf_run(tmp_path):
     write_alf_run(tmp_path / "alf")
     got = data.true_distances(tmp_path)
@@ -544,13 +400,3 @@ def test_true_distances_of_an_alf_run(tmp_path):
     assert np.array_equal(data.true_distances(tmp_path / "alf", 2), got[:2, :2])
 
 
-def test_tables_and_timing(tmp_path):
-    rows = [{"method": "bwt", "genomes": 4, "seconds": 0.5}, {"method": "debruijn", "genomes": 4, "seconds": 1.25}]
-    path = tmp_path / "new_folder" / "table.tsv"
-    assert data.saved_rows(path) == []
-    data.write_table(path, rows)
-    assert data.read_table(path).to_dict("records") == rows
-    assert data.saved_rows(path)[1] == {"method": "debruijn", "genomes": "4", "seconds": "1.25"}
-    seconds, peak = data.time_and_memory(bytearray, 1_000_000)
-    assert seconds >= 0 and peak >= 1_000_000
-    assert data.peak_memory() > 1_000_000

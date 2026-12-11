@@ -2,7 +2,7 @@
 
     python pangenome/real_genomes.py --skani /path/to/skani   # the reference, run once first (a second)
     python pangenome/real_genomes.py                          # the BWT half: about 30 minutes, needs about 10 GB
-    python pangenome/real_genomes.py --graph                  # with the de Bruijn graph too: needs about 15 GB more
+    python pangenome/real_genomes.py --graph                  # with the de Bruijn graph too: needs 28 GB
     python pangenome/real_genomes.py --only reads             # one part: similarity, reads or held_out
     python pangenome/real_genomes.py --plot                   # only redraw the figures
 
@@ -303,7 +303,7 @@ if __name__ == "__main__":
     parser.add_argument("--skani", help="path to the skani binary: make the reference table and stop")
     parser.add_argument("--only", choices=["similarity", "reads", "held_out"], help="run only this part")
     parser.add_argument("--graph", action="store_true",
-                        help="also build the de Bruijn graph (about 15 GB for the 50 genomes)")
+                        help="also build the de Bruijn graph (28 GB for the 50 genomes)")
     parser.add_argument("--plot", action="store_true", help="only redraw the figures from the saved tables")
     args = parser.parse_args()
     if not Path(COLLECTION).exists():
@@ -313,7 +313,7 @@ if __name__ == "__main__":
     else:
         if not args.plot:
             if not args.graph:
-                print("The de Bruijn graph is skipped: as a dictionary it needs about 15 GB for the 50 genomes.\n"
+                print("The de Bruijn graph is skipped: as a dictionary it needs 28 GB for the 50 genomes.\n"
                       "Only the BWT runs. Give --graph on a machine with enough memory to run both.", flush=True)
             methods = METHODS if args.graph else ["bwt"]
             warm_up()

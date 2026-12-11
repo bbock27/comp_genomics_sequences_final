@@ -1,0 +1,5 @@
+collection	genomes	nodes	build_seconds	peak_rss_bytes
+data/alf/d0.01	16	13564885	135.8	11594465280
+data/alf/d0.001	16	5526421	117.6	5921128448
+data/real/ecoli	16	17502768	155.2	13441024000
+data/real/ecoli	50	25697672	424.1	28065202176
