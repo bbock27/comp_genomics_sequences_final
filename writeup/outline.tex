@@ -57,7 +57,7 @@ for Read Assignment and Genome Similarity}
 \section{Methods and software}
 \begin{itemize}
 \item Code layout: three files of plain functions (\texttt{bwt.py}, \texttt{debruijn.py}, \texttt{data.py}), one script per experiment and per index version, 19 tests.
-\item Every number comes from one run of the current code on one machine.
+\item Every number comes from one run of the code as submitted, on one server (Xeon E5-2690~v3, 32 threads, 74~GB).
 \end{itemize}
 
 \subsection{Data}
@@ -127,7 +127,7 @@ distinct color sets. Rank is constant because a checkpoint or block is at most 6
 \begin{itemize}
 \item Stress test from 0.01\% to 50\% divergence: both near-perfect when genomes are close; the BWT holds to 30\% (0.97 against 0.77) where the graph saturates.
 \item Size: runs and distinct $k$-mers both grow with new sequence, not with total length.
-\item Cost: the sweep against one BWT per pair, and what several cores buy.
+\item Cost: for 32 genomes of 100~kb the sweep takes 2.4~s with SA-IS against 99~s for one BWT per pair and 4.9~s for the graph; several cores help only the pairwise method (4.2 times on 8).
 \end{itemize}
 
 \begin{table}[h]
@@ -189,12 +189,12 @@ from.}
 
 \subsection{Building the string index}\label{sec:build}
 \begin{itemize}
-\item \textbf{1. Prefix doubling:} simplest, but slow on similar genomes (28~s for 4 full genomes, against 2.6~s for SA-IS).
-\item \textbf{2. SA-IS:} time independent of similarity; 13~s for 16 full genomes.
-\item \textbf{3. Insertion:} no suffix array, under half the memory (0.9~GB against 2.2~GB), but six times slower.
-\item \textbf{4. Narrow integers:} every array as narrow as the collection allows; the plain index is 343~MB.
-\item \textbf{5. Run-length encoding:} 343~MB to 177~MB and faster search on similar genomes; smaller gain and slower search on unrelated ones.
-\item \textbf{6. What remains:} the document array (149 of 177~MB). ropebwt3 on the same genomes: 22~MB, the same BWT string and the same counts.
+\item \textbf{1. Prefix doubling:} simplest, but slow on similar genomes: 420~s and 7.9~GB for 16 full genomes.
+\item \textbf{2. SA-IS:} time independent of similarity; 75~s and 2.8~GB for 16 full genomes.
+\item \textbf{3. Insertion:} no suffix array, under half the memory (1.3~GB), at two and a half times the build time.
+\item \textbf{4. Narrow integers:} every array as narrow as the collection allows: the document array is 149~MB where 64-bit integers would take 1.19~GB; the baseline index is 343~MB.
+\item \textbf{5. Run-length encoding:} 343~MB to 177~MB with no loss of search speed on similar genomes; smaller gain and three times slower search on unrelated ones.
+\item \textbf{6. What remains:} the document array (149 of 177~MB). ropebwt3 on the same genomes: 22~MB, the same BWT string and the same counts, built 4.4 times faster.
 \item Other builders tried and removed (prose only; their code is gone, so no figures).
 \end{itemize}
 
@@ -205,13 +205,13 @@ from.}
  & \multicolumn{3}{c}{16 genomes of 100~kb, seconds} & \multicolumn{3}{c}{16 genomes of 4.6~Mb} \\
 Builder & unrelated & 1\% & identical & 1\%, s & 0.1\%, s & peak GB (1\%) \\
 \midrule
-Prefix doubling & 0.51 & 2.72 & 3.45 & -- & -- & -- \\
-SA-IS & 0.14 & 0.11 & 0.10 & 11.4 & 10.3 & 2.7 \\
-Insertion & 0.91 & 0.90 & 0.89 & 69.0 & 68.5 & 1.3 \\
+Prefix doubling & 1.10 & 4.39 & 5.06 & 420 & -- & 7.9 \\
+SA-IS & 0.56 & 0.41 & 0.40 & 75.1 & 74.8 & 2.8 \\
+Insertion & 2.65 & 2.99 & 2.93 & 191 & 189 & 1.3 \\
 \bottomrule
 \end{tabular}
 \caption{BWT construction, both strands indexed, in the order the builders were written. Every builder
-produced the same BWT. Prefix doubling at full size needs more memory than the laptop has.}
+produced the same BWT (compared by hash). Prefix doubling was not run at 0.1\% at full size.}
 \label{tab:build}
 \end{table}
 
@@ -221,30 +221,29 @@ produced the same BWT. Prefix doubling at full size needs more memory than the l
 \toprule
 Index version & Build, s & Build peak, GB & Index size, MB & 5{,}000 reads, s \\
 \midrule
-First version, 64-bit integers & 15.2 & 3.3 & 1{,}430 & 0.11 \\
-Baseline (load 0.05~s) & 11.1 & 2.6 & 343 & 0.10 \\
-Run-length BWT (load 0.02~s) & 11.2 & 3.0 & 177 & 0.07 \\
+Baseline & 76.4 & 2.8 & 343 & 0.23 \\
+Run-length BWT (load 0.19~s) & 75.8 & 2.8 & 177 & 0.23 \\
 \midrule
-ropebwt3 (BWT only) & 3.4 & 0.8 & 22 & 0.14 \\
+ropebwt3 (BWT only) & 17.0 & 2.8 & 22 & 0.66 \\
 \bottomrule
 \end{tabular}
-\caption{The string index through steps 4 and 5, on 16 genomes of 4.6~Mb at 1\% divergence, both strands
-(149 million characters, 13.3 million runs). The first version was measured before it was removed from the
-code. ropebwt3's search time includes loading its index.}
+\caption{The string index at steps 4 and 5, on 16 genomes of 4.6~Mb at 1\% divergence, both strands
+(149 million characters, 13.3 million runs). ropebwt3's search time includes loading its index.}
 \label{tab:steps}
 \end{table}
 
 \subsection{Building the graph index}\label{sec:graphbuild}
 \begin{itemize}
-\item Build time and memory: 109~s for 16 full genomes against 12~s for the BWT; about 570 bytes per $k$-mer, about 8~GB.
-\item Read assignment: 1.5~s for 10{,}000 reads against 0.07~s.
-\item The 50 real genomes need about 15~GB as a graph: too much for a 16~GB laptop, run on a 74~GB server.
+\item Build time and memory: 133~s for 16 full genomes against 75~s for the BWT; 11.6~GB at its peak, about 850 bytes per $k$-mer, against 177~MB kept by the string index.
+\item Read assignment: 0.8 to 2.4~s for 5{,}000 reads against 0.23~s.
+\item The 50 real genomes take 424~s and 28~GB as a graph.
 \end{itemize}
 
 \subsection{Real genomes}\label{sec:real}
 \begin{itemize}
 \item Similarity: 0.98 rank correlation with skani for both measures; the graph distance bends over, the BWT distance does not; weaker against gene content.
 \item Read assignment: same pattern as on simulated genomes.
+\item Similarity cost on 50 genomes: 11 minutes for the BWT pair by pair, 8 minutes for the graph.
 \item Left-out genome: nearest relative for 10 of 16; about 3\% of reads match nothing.
 \end{itemize}
 
@@ -276,9 +275,6 @@ not.}
 
 \section*{Open items}
 \begin{itemize}
-\item The tables and figures above still show the values from before the rerun. Accuracy values were reproduced exactly; times and memory will be replaced by the server run.
-\item To remove: the ``first version, 64-bit integers'' row of the index table and the figures for removed builders, which no code can reproduce.
-\item Held-out reads at full size and on real genomes, and graph similarity on all 50 real genomes: runs in progress.
 \item Author contributions.
 \end{itemize}
 
