@@ -1,0 +1,20 @@
+collection	genomes	symbols	builder	status	seconds	peak_rss_bytes	same_as_sais	threads	host	sha256
+unrelated	16	3200032	sais	ok	0.14	179535872	True	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
+unrelated	16	3200032	prefix_doubling	ok	0.51	273580032	True	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
+0.1%	16	3199948	sais	ok	0.09	180600832	True	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
+0.1%	16	3199948	prefix_doubling	ok	2.86	260128768	True	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
+1%	16	3198558	sais	ok	0.11	179929088	True	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
+1%	16	3198558	prefix_doubling	ok	2.72	262963200	True	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
+identical	16	3199360	sais	ok	0.1	179077120	True	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
+identical	16	3199360	prefix_doubling	ok	3.45	255049728	True	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
+full 1%	4	37134740	sais	ok	3.31	812187648	True	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
+full 1%	4	37134740	prefix_doubling	ok	36.09	1818886144	True	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
+full 1%	16	148537320	sais	ok	11.41	2678145024	True	1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
+full 0.1%	16	148532970	sais	ok	10.31	2360803328	True	1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a
+unrelated	16	3200032	insertion	ok	0.91	130154496	True	1	Bradys-MacBook-Pro-2.local	12489e678872ce13a523392b2fa06384cd2273b44ff9244ac5079ef96ae91514
+0.1%	16	3199948	insertion	ok	0.9	131022848	True	1	Bradys-MacBook-Pro-2.local	84e1be93f47cb8a81d453ea7e0cab466e77baae2c9441df929c008ae6fd78c24
+1%	16	3198558	insertion	ok	0.9	133447680	True	1	Bradys-MacBook-Pro-2.local	c32dc36463085b7c31a274c5bd0712bfb96a0b35c49112451a95db933aae244f
+identical	16	3199360	insertion	ok	0.89	131579904	True	1	Bradys-MacBook-Pro-2.local	6a55a8efb1f339ca94a40951d4561fb9bdb13aa35e6fbd40b8ba82ec89e77df2
+full 1%	4	37134740	insertion	ok	13.81	487702528	True	1	Bradys-MacBook-Pro-2.local	7b1ee3026636e7357d5e92f32112a5c73cd0412cdda22d0ccb101f8582fc3924
+full 1%	16	148537320	insertion	ok	69.03	1296531456	True	1	Bradys-MacBook-Pro-2.local	9e6efab9c18b57d4e4daa1959f2a01ed55311bdf741516334b498d70cf1ab7a3
+full 0.1%	16	148532970	insertion	ok	68.53	1303773184	True	1	Bradys-MacBook-Pro-2.local	d90c5874be69d70a0e581bbbb6c6d98246276dd134614e5716aacbd1b96a0e8a

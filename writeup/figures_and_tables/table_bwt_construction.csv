@@ -1,0 +1,4 @@
+builder,100kb_unrelated_s,100kb_1%_s,100kb_identical_s,4.6Mb_1%_s,4.6Mb_0.1%_s,4.6Mb_1%_peak_GB
+Prefix doubling,0.51,2.72,3.45,,,
+SA-IS,0.14,0.11,0.10,11.4,10.3,2.7
+Insertion,0.91,0.90,0.89,69.0,68.5,1.3

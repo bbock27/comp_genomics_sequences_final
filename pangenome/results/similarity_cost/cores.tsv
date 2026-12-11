@@ -1,0 +1,11 @@
+method	workers	seconds	build_seconds	sweep_seconds
+sweep	1	2.866	2.736	0.13
+sweep	2	2.805	2.736	0.069
+sweep	4	2.774	2.736	0.038
+sweep	8	2.761	2.736	0.025
+sweep	10	2.759	2.736	0.023
+naive	1	18.139		
+naive	2	11.982		
+naive	4	9.262		
+naive	8	7.377		
+naive	10	6.838		
