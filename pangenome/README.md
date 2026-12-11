@@ -1,6 +1,5 @@
 # pangenome/
 
-All the code: three shared files and one script per result. Run everything from the repository root.
 
 | File | What it is |
 |---|---|
